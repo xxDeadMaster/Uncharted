@@ -42,7 +42,7 @@ struct BadgesScreen: View {
             .padding(.bottom, 100)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.ground)
+        .background(AmbientBackground())
         .onAppear { summary = PlaceBook.shared.summary() }
         .sheet(item: $selected) { b in
             badgeDetail(b)

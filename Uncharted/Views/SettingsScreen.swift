@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @AppStorage(SettingKey.battery) private var battery = BatteryMode.smart.rawValue
     @AppStorage(SettingKey.hideHome) private var hideHome = false
     @AppStorage(SettingKey.units) private var units = "imperial"
+    @AppStorage(SettingKey.expiryReminder) private var expiryReminder = true
     @State private var importing = false
     @State private var importProgress: Double?
     @State private var message: String?
@@ -16,6 +17,8 @@ struct SettingsScreen: View {
 
     var body: some View {
         List {
+            sideloadSection
+
             Section("Fog style") {
                 HStack(spacing: 10) {
                     ForEach(FogStyle.allCases) { s in styleButton(s) }
@@ -94,7 +97,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.1")
+                Text("Uncharted 1.2")
             }
             .listRowBackground(Theme.surface)
         }
@@ -129,6 +132,43 @@ struct SettingsScreen: View {
                 PlaceBook.shared.reset()
             }
         }
+    }
+
+    /// How long until the free sideload stops working, with reminders.
+    @ViewBuilder private var sideloadSection: some View {
+        Section {
+            if let days = AppExpiry.daysLeft {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Caps(text: AppExpiry.expired ? "Ended" : "Reinstall in", color: AppExpiry.endingSoon ? Theme.gold : Theme.dim)
+                            Figure(value: "\(days)", unit: days == 1 ? "day" : "days", size: 42)
+                        }
+                        Spacer()
+                        ZStack {
+                            Ring(value: AppExpiry.fractionLeft, lineWidth: 2)
+                            Image(systemName: "hourglass").font(.system(size: 18, weight: .light)).foregroundStyle(Theme.gold)
+                        }
+                        .frame(width: 58, height: 58)
+                    }
+                    Text("Works until \(AppExpiry.untilText ?? "")")
+                        .font(.system(size: 13)).foregroundStyle(Theme.text)
+                    Text("Free sideloads last 7 days. Plug in and reinstall with Sideloadly before then — your map, trips and badges are kept.")
+                        .font(.system(size: 12)).foregroundStyle(Theme.dim)
+                }
+                .padding(.vertical, 8)
+                .accessibilityElement(children: .combine)
+                Toggle(isOn: $expiryReminder) {
+                    label("Remind me", "A notification a day before, and again 2 hours before")
+                }
+                .onChange(of: expiryReminder) { _, _ in AppExpiry.scheduleReminders() }
+            } else {
+                label("Install date unknown", "The countdown appears when Uncharted is installed with Sideloadly.")
+            }
+        } header: {
+            Text("Sideload")
+        }
+        .listRowBackground(Theme.surface)
     }
 
     private func label(_ title: String, _ detail: String) -> some View {

@@ -10,6 +10,7 @@ enum SettingKey {
     static let homeLon = "homeLon"
     static let onboarded = "onboarded"
     static let units = "units"
+    static let expiryReminder = "expiryReminder"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -19,6 +20,7 @@ enum SettingKey {
             battery: BatteryMode.smart.rawValue,
             hideHome: false,
             onboarded: false,
+            expiryReminder: true,
             units: Locale.current.measurementSystem == .metric ? "metric" : "imperial"
         ])
     }

@@ -39,11 +39,19 @@ struct MapScreen: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 Spacer()
-                bottomCard
+                if !tracker.hasAny {
+                    permissionCard
+                } else if AppExpiry.endingSoon {
+                    expiryCard
+                }
+                if !Self.nativeTabs {
+                    // Before iOS 26 the live status floats here, above the custom tab bar.
+                    StatusStrip().glassCard(22)
+                }
             }
             .padding(.horizontal, 18)
             .padding(.top, 6)
-            .padding(.bottom, 84)
+            .padding(.bottom, Self.nativeTabs ? 8 : 84)
         }
         .onAppear { refreshCity() }
         .onChange(of: fog.revision) { _, _ in
@@ -84,13 +92,26 @@ struct MapScreen: View {
                 }
                 Text(regionLine.isEmpty ? "Level \(game.level) · \(game.title(for: game.level))" : regionLine)
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
+                if let t = closestTreasure {
+                    HStack(spacing: 6) {
+                        Image(systemName: t.kind.symbol).font(.system(size: 11, weight: .light))
+                        Text("\(t.kind == .landmark ? t.title : (t.kind == .gem ? "Rare gem" : "Cache")) · \(hunter.distanceText(t, from: tracker.location?.coordinate))")
+                            .font(.system(size: 12)).lineLimit(1)
+                    }
+                    .foregroundStyle(Theme.gold)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .glassCard(14)
+                    .padding(.top, 8)
+                }
             }
             .foregroundStyle(Theme.text)
             .accessibilityElement(children: .combine)
             Spacer()
-            VStack(spacing: 10) {
-                roundButton("location", label: "Center on me") { recenter += 1 }
-                roundButton("square.3.layers.3d", label: "Fog style") { showStyles = true }
+            GlassGroup(spacing: 10) {
+                VStack(spacing: 10) {
+                    roundButton("location", label: "Center on me") { recenter += 1 }
+                    roundButton("square.3.layers.3d", label: "Fog style") { showStyles = true }
+                }
             }
         }
     }
@@ -101,64 +122,41 @@ struct MapScreen: View {
                 .font(.system(size: 17, weight: .light))
                 .foregroundStyle(Theme.text)
                 .frame(width: 46, height: 46)
-                .glass(23)
+                .contentShape(Circle())
+                .glassCard(23, interactive: true)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
-    // MARK: Bottom card
-
-    private var bottomCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if !tracker.hasAny {
-                Text("Allow location to start clearing the fog.").font(.system(size: 15)).foregroundStyle(Theme.text)
-                GoldButton(title: "Allow location", symbol: "location.fill") { tracker.requestPermission() }
-            } else {
-                HStack(spacing: 8) {
-                    Circle().fill(tracker.mode == .stationary ? Theme.dim : Theme.gold).frame(width: 6, height: 6)
-                    Text(statusText).font(.system(size: 12)).foregroundStyle(Theme.dim).lineLimit(1)
-                    Spacer()
-                    if let t = closestTreasure {
-                        HStack(spacing: 5) {
-                            Image(systemName: t.kind.symbol).font(.system(size: 11, weight: .regular))
-                            Text(hunter.distanceText(t, from: tracker.location?.coordinate)).font(.system(size: 12, weight: .medium))
-                        }
-                        .foregroundStyle(Theme.gold)
-                        .accessibilityLabel("Nearest \(t.title), \(hunter.distanceText(t, from: tracker.location?.coordinate))")
-                    }
-                }
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Caps(text: "Today")
-                        Figure(value: number(Units.area(game.today)), unit: unit(Units.area(game.today)) + " new", size: 28)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Caps(text: "Streak")
-                        Figure(value: "\(game.streak)", unit: game.streak == 1 ? "day" : "days", size: 28)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Bar(value: game.levelProgress)
-                    HStack {
-                        Text("Level \(game.level)").font(.system(size: 11)).foregroundStyle(Theme.dim)
-                        Spacer()
-                        Text("\(GameStore.xpFor(level: game.level + 1) - game.state.xp) XP to \(game.level + 1)")
-                            .font(.system(size: 11)).foregroundStyle(Theme.dim).monospacedDigit()
-                    }
-                }
-            }
-        }
-        .padding(18)
-        .glass(26)
-        .animation(.easeOut(duration: 0.4), value: game.state.xp)
+    static var nativeTabs: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
     }
 
-    private var statusText: String {
-        switch tracker.mode {
-        case .stationary: return "Still · move to clear the fog"
-        default: return "\(tracker.mode.label) · clearing \(Units.distance(tracker.mode.revealRadius))"
+    // MARK: Cards
+
+    private var permissionCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Allow location to start clearing the fog.").font(.system(size: 15)).foregroundStyle(Theme.text)
+            GoldButton(title: "Allow location", symbol: "location.fill") { tracker.requestPermission() }
         }
+        .padding(18)
+        .glassCard(26)
+    }
+
+    private var expiryCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "hourglass").font(.system(size: 16, weight: .light)).foregroundStyle(Theme.gold)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(AppExpiry.expired ? "Sideload has ended" : "Reinstall soon").font(.system(size: 15)).foregroundStyle(Theme.text)
+                Text("Uncharted stops opening \(AppExpiry.untilText ?? "soon"). Your map is kept.")
+                    .font(.system(size: 12)).foregroundStyle(Theme.dim)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .glassCard(22, tint: Theme.gold.opacity(0.15))
     }
 
     private func number(_ s: String) -> String { s.components(separatedBy: " ").first ?? s }

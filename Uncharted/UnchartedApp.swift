@@ -23,6 +23,7 @@ struct UnchartedApp: App {
                 TripStore.shared.save()
             }
             if newPhase == .active {
+                AppExpiry.scheduleReminders()
                 Tracker.shared.start()
                 PlaceBook.shared.enqueueMissing()
             }
@@ -42,6 +43,19 @@ struct RootView: View {
     var body: some View {
         if !onboarded {
             OnboardingView { withAnimation(.easeInOut(duration: 0.5)) { onboarded = true } }
+        } else if #available(iOS 26.0, *) {
+            // Apple's own Liquid Glass tab bar: floats, shrinks while you scroll, with the live status above it.
+            TabView(selection: $tab) {
+                Tab("Map", systemImage: "map", value: 0) { MapScreen() }
+                Tab("Trips", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: 1) { TripsScreen() }
+                Tab("Badges", systemImage: "seal", value: 2) { BadgesScreen() }
+                Tab("Explored", systemImage: "globe.americas", value: 3) { ExploredScreen() }
+            }
+            .tabBarMinimizeBehavior(.onScrollDown)
+            .tabViewBottomAccessory {
+                AccessoryStrip { tab = 0 }
+            }
+            .sensoryFeedback(.selection, trigger: tab)
         } else {
             ZStack(alignment: .bottom) {
                 Theme.ground.ignoresSafeArea()

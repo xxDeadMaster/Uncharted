@@ -37,7 +37,7 @@ struct TripsScreen: View {
                 .padding(.bottom, 100)
             }
             .scrollIndicators(.hidden)
-            .background(Theme.ground)
+            .background(AmbientBackground())
             .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(isPresented: $showReplay) { ReplayView() }
         }
@@ -144,7 +144,7 @@ struct TripDetail: View {
             }
             .padding(20)
         }
-        .background(Theme.ground)
+        .background(AmbientBackground())
         .navigationTitle(trip.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { loadPhotos() }
@@ -281,13 +281,13 @@ struct ReplayView: View {
                 }
             }
             .padding(18)
-            .glass(26)
+            .glassCard(26)
             .padding(16)
         }
         .overlay(alignment: .topLeading) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.system(size: 15, weight: .light)).foregroundStyle(Theme.text)
-                    .frame(width: 44, height: 44).glass(22)
+                    .frame(width: 44, height: 44).glassCard(22, interactive: true)
             }
             .accessibilityLabel("Close replay")
             .padding(.leading, 16).padding(.top, 8)

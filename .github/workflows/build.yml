@@ -8,11 +8,14 @@ jobs:
   build:
     # Builds when started by hand, or when a commit message contains [build]
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Draw the app icon
         run: swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png

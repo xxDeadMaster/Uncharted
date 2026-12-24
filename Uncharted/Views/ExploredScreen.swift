@@ -59,7 +59,7 @@ struct ExploredScreen: View {
                 .padding(.bottom, 100)
             }
             .scrollIndicators(.hidden)
-            .background(Theme.ground)
+            .background(AmbientBackground())
             .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(isPresented: $showReplay) { ReplayView() }
             .onAppear { summary = places.summary() }

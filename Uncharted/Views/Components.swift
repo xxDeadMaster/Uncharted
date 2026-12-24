@@ -2,34 +2,87 @@ import SwiftUI
 
 // MARK: - Glass
 
-/// Smoked-glass panel with a hairline edge — the base of every card.
-struct Glass: ViewModifier {
+/// Glass panel: Apple's Liquid Glass on iOS 26, smoked glass with a hairline edge before that.
+struct GlassPanel: ViewModifier {
     var radius: CGFloat = 24
     var opacity: Double = 0.62
-    func body(content: Content) -> some View {
-        content
-            .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.surface.opacity(opacity)))
-            }
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+    var interactive = false
+    var tint: Color? = nil
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(glass, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            content
+                .background {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .fill((tint ?? Theme.surface).opacity(tint == nil ? opacity : 0.9)))
+                }
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private var glass: Glass {
+        var g = Glass.regular
+        if let tint { g = g.tint(tint) }
+        if interactive { g = g.interactive() }
+        return g
     }
 }
 
-/// Solid panel for list screens (no map behind it).
+/// Panel for list screens: glass on iOS 26 (over the ambient backdrop), solid before that.
 struct Panel: ViewModifier {
     var radius: CGFloat = 22
-    func body(content: Content) -> some View {
-        content
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            content
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+        }
     }
 }
 
 extension View {
-    func glass(_ radius: CGFloat = 24, opacity: Double = 0.62) -> some View { modifier(Glass(radius: radius, opacity: opacity)) }
+    func glassCard(_ radius: CGFloat = 24, opacity: Double = 0.62, interactive: Bool = false, tint: Color? = nil) -> some View {
+        modifier(GlassPanel(radius: radius, opacity: opacity, interactive: interactive, tint: tint))
+    }
     func panel(_ radius: CGFloat = 22) -> some View { modifier(Panel(radius: radius)) }
+}
+
+/// Groups glass shapes so they blend into each other on iOS 26.
+struct GlassGroup<Content: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder var content: Content
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
+/// Dark backdrop with drifting smoke and a faint gold glow, so glass panels have something to refract.
+struct AmbientBackground: View {
+    var body: some View {
+        ZStack {
+            Theme.ground
+            if let img = FogTextures.clouds {
+                Image(decorative: img, scale: 1)
+                    .resizable(resizingMode: .tile)
+                    .opacity(0.35)
+            }
+            RadialGradient(colors: [Theme.gold.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
+            LinearGradient(colors: [.clear, Theme.ground.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
 }
 
 struct Card<Content: View>: View {
@@ -161,7 +214,28 @@ struct GoldButton: View {
             }
             .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Theme.gold, in: Capsule())
+            .goldGlass()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+extension View {
+    /// Gold capsule: tinted Liquid Glass on iOS 26, solid gold before.
+    @ViewBuilder func goldGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.tint(Theme.gold).interactive(), in: Capsule())
+        } else {
+            self.background(Theme.gold, in: Capsule())
+        }
+    }
+
+    /// Clear capsule: Liquid Glass on iOS 26, hairline outline before.
+    @ViewBuilder func clearGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            self.background(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
         }
     }
 }
@@ -179,9 +253,10 @@ struct LineButton: View {
             }
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+            .clearGlass()
             .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -226,7 +301,7 @@ struct CelebrationBanner: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .glass(22, opacity: 0.75)
+        .glassCard(22, opacity: 0.75)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.gold.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
     }
@@ -261,7 +336,61 @@ struct FloatingTabBar: View {
         }
         .padding(.horizontal, 10)
         .frame(width: 280, height: 62)
-        .glass(31, opacity: 0.72)
+        .glassCard(31, opacity: 0.72)
         .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+    }
+}
+
+/// Slim live status: how you're moving, today's new area and your streak.
+/// On iOS 26 it sits in the tab bar's accessory slot on every tab; before that it floats on the map.
+struct StatusStrip: View {
+    var compact = false
+    var onTap: () -> Void = {}
+    @ObservedObject private var tracker = Tracker.shared
+    @ObservedObject private var game = GameStore.shared
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: compact ? 10 : 12) {
+                Image(systemName: tracker.mode.symbol)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(tracker.mode == .stationary ? Theme.dim : Theme.gold)
+                    .frame(width: 22)
+                if !compact {
+                    Text(tracker.hasAny ? tracker.mode.shortLabel : "Location off")
+                        .font(.system(size: 14)).foregroundStyle(Theme.text)
+                }
+                Spacer(minLength: 4)
+                HStack(spacing: 4) {
+                    Text("+" + Units.area(game.today))
+                        .font(.system(size: 14, weight: .light)).monospacedDigit()
+                        .contentTransition(.numericText())
+                    if !compact { Text("today").font(.system(size: 12)).foregroundStyle(Theme.dim) }
+                }
+                .foregroundStyle(Theme.text)
+                Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
+                HStack(spacing: 4) {
+                    Image(systemName: "flame").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.gold)
+                    Text("\(game.streak)").font(.system(size: 14, weight: .light)).monospacedDigit()
+                        .foregroundStyle(Theme.text)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: compact ? 36 : 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.4), value: game.today)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(tracker.mode.label). \(Units.area(game.today)) uncovered today. \(game.streak)-day streak.")
+    }
+}
+
+@available(iOS 26.0, *)
+struct AccessoryStrip: View {
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    var onTap: () -> Void
+    var body: some View {
+        StatusStrip(compact: placement == .inline, onTap: onTap)
     }
 }
