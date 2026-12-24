@@ -1,5 +1,5 @@
 // Draws Uncharted's app icon (1024x1024 PNG) during the GitHub build:
-// a dark globe, half hidden under soft fog, with a glowing teal trail and a gold pin.
+// Obsidian: a black globe half hidden in smoke, with a fine gold trail and a gold point.
 import Foundation
 import CoreGraphics
 import ImageIO
@@ -19,7 +19,7 @@ func color(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColo
 
 // Background: deep navy
 let bg = CGGradient(colorsSpace: space,
-                    colors: [color(0.09, 0.14, 0.22), color(0.03, 0.05, 0.10)] as CFArray,
+                    colors: [color(0.085, 0.09, 0.10), color(0.015, 0.016, 0.02)] as CFArray,
                     locations: [0, 1])!
 ctx.drawLinearGradient(bg, start: CGPoint(x: 0, y: s), end: CGPoint(x: s, y: 0), options: [])
 
@@ -31,13 +31,13 @@ ctx.saveGState()
 ctx.addEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
 ctx.clip()
 let sea = CGGradient(colorsSpace: space,
-                     colors: [color(0.14, 0.30, 0.42), color(0.07, 0.15, 0.24)] as CFArray,
+                     colors: [color(0.13, 0.135, 0.15), color(0.035, 0.037, 0.045)] as CFArray,
                      locations: [0, 1])!
 ctx.drawRadialGradient(sea, startCenter: CGPoint(x: center.x - r * 0.3, y: center.y + r * 0.3), startRadius: 0,
                        endCenter: center, endRadius: r, options: [.drawsAfterEndLocation])
 // Latitude / longitude lines
-ctx.setStrokeColor(color(0.55, 0.80, 0.85, 0.25))
-ctx.setLineWidth(6)
+ctx.setStrokeColor(color(0.91, 0.76, 0.48, 0.16))
+ctx.setLineWidth(3)
 for f in [-0.6, -0.3, 0.0, 0.3, 0.6] {
     let y = center.y + r * CGFloat(f)
     let half = sqrt(max(0, r * r - (y - center.y) * (y - center.y)))
@@ -54,7 +54,7 @@ for (dx, dy, cr, a) in [(0.25, 0.35, 0.42, 0.95), (0.55, 0.05, 0.40, 0.95), (-0.
                         (0.45, 0.55, 0.32, 0.95), (0.75, 0.40, 0.30, 0.9)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
     let c = CGPoint(x: center.x + r * dx, y: center.y + r * dy)
     let fog = CGGradient(colorsSpace: space,
-                         colors: [color(0.86, 0.89, 0.94, a), color(0.70, 0.75, 0.83, a * 0.85), color(0.70, 0.75, 0.83, 0)] as CFArray,
+                         colors: [color(0.36, 0.37, 0.40, a * 0.9), color(0.22, 0.23, 0.25, a * 0.7), color(0.22, 0.23, 0.25, 0)] as CFArray,
                          locations: [0, 0.6, 1])!
     ctx.drawRadialGradient(fog, startCenter: c, startRadius: 0, endCenter: c, endRadius: r * cr,
                            options: [])
@@ -62,15 +62,15 @@ for (dx, dy, cr, a) in [(0.25, 0.35, 0.42, 0.95), (0.55, 0.05, 0.40, 0.95), (-0.
 ctx.restoreGState()
 
 // Rim
-ctx.setStrokeColor(color(0.24, 0.84, 0.77, 0.9))
-ctx.setLineWidth(14)
+ctx.setStrokeColor(color(0.91, 0.76, 0.48, 0.85))
+ctx.setLineWidth(5)
 ctx.strokeEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
 
 // Trail (dashed teal) curving up into the fog
-ctx.setStrokeColor(color(0.24, 0.84, 0.77))
-ctx.setLineWidth(26)
+ctx.setStrokeColor(color(0.91, 0.76, 0.48))
+ctx.setLineWidth(9)
 ctx.setLineCap(.round)
-ctx.setLineDash(phase: 0, lengths: [2, 52])
+ctx.setLineDash(phase: 0, lengths: [])
 ctx.move(to: CGPoint(x: center.x - r * 0.75, y: center.y - r * 0.55))
 ctx.addCurve(to: CGPoint(x: center.x + r * 0.18, y: center.y + r * 0.12),
              control1: CGPoint(x: center.x - r * 0.2, y: center.y - r * 0.75),
@@ -80,12 +80,10 @@ ctx.setLineDash(phase: 0, lengths: [])
 
 // Gold pin at the end of the trail
 let pin = CGPoint(x: center.x + r * 0.18, y: center.y + r * 0.12)
-ctx.setFillColor(color(1.0, 0.76, 0.29, 0.30))
-ctx.fillEllipse(in: CGRect(x: pin.x - 64, y: pin.y - 64, width: 128, height: 128))
-ctx.setFillColor(color(1.0, 0.76, 0.29))
-ctx.fillEllipse(in: CGRect(x: pin.x - 38, y: pin.y - 38, width: 76, height: 76))
-ctx.setFillColor(color(1, 1, 1))
-ctx.fillEllipse(in: CGRect(x: pin.x - 14, y: pin.y - 14, width: 28, height: 28))
+ctx.setFillColor(color(0.91, 0.76, 0.48, 0.18))
+ctx.fillEllipse(in: CGRect(x: pin.x - 70, y: pin.y - 70, width: 140, height: 140))
+ctx.setFillColor(color(0.91, 0.76, 0.48))
+ctx.fillEllipse(in: CGRect(x: pin.x - 26, y: pin.y - 26, width: 52, height: 52))
 
 guard let image = ctx.makeImage() else { fatalError("no image") }
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "icon.png")

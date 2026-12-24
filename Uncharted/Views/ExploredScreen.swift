@@ -1,5 +1,31 @@
 import SwiftUI
 
+/// Big screen title used on every tab.
+struct ScreenHeader<Trailing: View>: View {
+    let caps: String
+    let title: String
+    @ViewBuilder var trailing: Trailing
+    var body: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                Caps(text: caps)
+                Text(title).font(.system(size: 34, weight: .light)).tracking(-0.8).foregroundStyle(Theme.text)
+            }
+            Spacer()
+            trailing
+        }
+        .padding(.top, 12)
+    }
+}
+
+extension ScreenHeader where Trailing == EmptyView {
+    init(caps: String, title: String) {
+        self.caps = caps
+        self.title = title
+        self.trailing = EmptyView()
+    }
+}
+
 struct ExploredScreen: View {
     @ObservedObject private var game = GameStore.shared
     @ObservedObject private var fog = FogStore.shared
@@ -7,71 +33,77 @@ struct ExploredScreen: View {
     @State private var summary = PlaceBook.Summary()
     @State private var showReplay = false
     @State private var showAllPlaces = false
+    @State private var lastSummary = Date.distantPast
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 14) {
+                    ScreenHeader(caps: "Your world", title: "Explored") {
+                        NavigationLink { SettingsScreen() } label: {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 18, weight: .light))
+                                .foregroundStyle(Theme.text)
+                                .frame(width: 44, height: 44)
+                                .panel(22)
+                        }
+                        .accessibilityLabel("Settings")
+                    }
                     levelCard
                     uncoveredCard
                     stats
-                    Button { showReplay = true } label: {
-                        Label("Watch your map uncover", systemImage: "play.fill")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Color(red: 0.02, green: 0.13, blue: 0.11))
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                            .background(Theme.teal, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
+                    LineButton(title: "Watch your map uncover", symbol: "play") { showReplay = true }
                     if summary.cities.count > 1 { placesList }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .padding(.bottom, 100)
             }
+            .scrollIndicators(.hidden)
             .background(Theme.ground)
-            .navigationTitle("Explored")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { SettingsScreen() } label: {
-                        Image(systemName: "gearshape.fill").foregroundStyle(Theme.text)
-                    }
-                    .accessibilityLabel("Settings")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(isPresented: $showReplay) { ReplayView() }
             .onAppear { summary = places.summary() }
             .onChange(of: places.places.count) { _, _ in summary = places.summary() }
+            .onChange(of: fog.revision) { _, _ in
+                guard Date().timeIntervalSince(lastSummary) > 15 else { return }
+                lastSummary = Date()
+                summary = places.summary()
+            }
         }
     }
 
     private var levelCard: some View {
         Card {
-            HStack(spacing: 14) {
-                Text("\(game.level)")
-                    .font(Theme.display(26))
-                    .foregroundStyle(Theme.gold)
-                    .frame(width: 64, height: 64)
-                    .overlay(Circle().stroke(Theme.gold, lineWidth: 5))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(game.title(for: game.level)).font(Theme.display(18))
-                    Bar(value: game.levelProgress, color: Theme.gold, height: 7)
-                    let next = GameStore.xpFor(level: game.level + 1)
-                    Text("\(game.state.xp.formatted()) / \(next.formatted()) XP to Level \(game.level + 1) · \(game.title(for: game.level + 1))")
-                        .font(.system(size: 12)).foregroundStyle(Theme.dim)
+            HStack(spacing: 18) {
+                ZStack {
+                    Ring(value: game.levelProgress, lineWidth: 2)
+                    Text("\(game.level)").font(Theme.number(28)).foregroundStyle(Theme.text)
                 }
+                .frame(width: 68, height: 68)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(game.title(for: game.level)).font(Theme.title(20)).foregroundStyle(Theme.text)
+                    let next = GameStore.xpFor(level: game.level + 1)
+                    Text("\(game.state.xp.formatted()) of \(next.formatted()) XP")
+                        .font(.system(size: 13)).foregroundStyle(Theme.dim).monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text("Next: \(game.title(for: game.level + 1))").font(.system(size: 12)).foregroundStyle(Theme.gold)
+                }
+                Spacer(minLength: 0)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var uncoveredCard: some View {
         Card {
-            VStack(spacing: 12) {
-                SectionLabel(text: "How much you've uncovered")
+            VStack(spacing: 16) {
+                HStack { Caps(text: "Uncovered"); Spacer() }
                 if let p = places.current {
                     if let c = summary.cities.first(where: { $0.name == p.city }) { row(c) }
                     if let s = summary.states.first(where: { $0.name == p.state }) { row(s) }
                     if let k = summary.countries.first(where: { $0.name == p.country }) { row(k) }
                 } else if summary.countries.isEmpty {
-                    Text("Go for a walk or a drive — your cities, states and countries appear here.")
+                    Text("Go for a walk or a drive. Your cities, states and countries will appear here.")
                         .font(.system(size: 14)).foregroundStyle(Theme.dim)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -81,41 +113,50 @@ struct ExploredScreen: View {
     }
 
     private func row(_ e: PlaceBook.Explored) -> some View {
-        VStack(spacing: 5) {
-            HStack {
-                Text(e.name).font(.system(size: 14))
+        VStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(e.name).font(.system(size: 15)).foregroundStyle(Theme.text)
                 Spacer()
-                Text(e.percent.map(Units.percent) ?? Units.area(e.km2)).font(.system(size: 14, weight: .bold))
+                Text(e.percent.map(Units.percent) ?? Units.area(e.km2))
+                    .font(.system(size: 15, weight: .light)).monospacedDigit().foregroundStyle(Theme.text)
             }
             // Tiny percentages still show a sliver so progress is visible.
-            Bar(value: e.percent.map { max($0 / 100, $0 > 0 ? 0.006 : 0) } ?? 0)
+            Bar(value: e.percent.map { max($0 / 100, $0 > 0 ? 0.008 : 0) } ?? 0)
         }
         .accessibilityElement(children: .combine)
     }
 
     private var stats: some View {
         let s = game.state
+        let metric = Units.metric
+        let walked = metric ? s.walkedM / 1000 : s.walkedM / 1609.344
+        let driven = metric ? s.drivenM / 1000 : s.drivenM / 1609.344
+        let flown = metric ? s.flownM / 1000 : s.flownM / 1609.344
+        let u = metric ? "km" : "mi"
+        let area = Units.area(fog.totalKm2).components(separatedBy: " ")
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-            StatTile(title: "Area uncovered", value: Units.area(fog.totalKm2))
-            StatTile(title: "Cities · States", value: "\(summary.cities.count) · \(summary.states.count)")
-            StatTile(title: "Walked · Driven", value: "\(Units.longDistance(s.walkedM).split(separator: " ").first ?? "0") · \(Units.longDistance(s.drivenM))")
-            StatTile(title: "Flown", value: Units.longDistance(s.flownM))
-            StatTile(title: "Countries", value: "\(summary.countries.count)")
-            StatTile(title: "Trips", value: "\(s.trips)")
+            StatTile(title: "Area", value: area.first ?? "0", unit: area.last)
+            StatTile(title: "Places", value: "\(summary.cities.count)", unit: summary.cities.count == 1 ? "city" : "cities")
+            StatTile(title: "Walked", value: whole(walked), unit: u)
+            StatTile(title: "Driven", value: whole(driven), unit: u)
+            StatTile(title: "Flown", value: whole(flown), unit: u)
+            StatTile(title: "Countries", value: "\(summary.countries.count)", unit: "· \(summary.states.count) states")
         }
     }
 
+    private func whole(_ v: Double) -> String { v < 10 ? String(format: "%.1f", v) : Int(v.rounded()).formatted() }
+
     private var placesList: some View {
         Card {
-            VStack(spacing: 12) {
-                SectionLabel(text: "Your cities")
+            VStack(spacing: 16) {
+                HStack { Caps(text: "Your cities"); Spacer() }
                 ForEach(showAllPlaces ? summary.cities : Array(summary.cities.prefix(5))) { row($0) }
                 if summary.cities.count > 5 {
                     Button(showAllPlaces ? "Show fewer" : "Show all \(summary.cities.count)") {
                         withAnimation { showAllPlaces.toggle() }
                     }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.teal)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.gold)
                 }
             }
         }

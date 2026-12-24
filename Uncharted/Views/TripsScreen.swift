@@ -10,33 +10,35 @@ struct TripsScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    ScreenHeader(caps: "\(store.trips.count) saved", title: "Trips")
                     replayCard
                     if let a = store.active {
-                        SectionLabel(text: "Happening now")
-                        tripRow(a, live: true)
+                        SectionLabel(text: "Now")
+                        tripRow(a, live: true).panel()
                     }
                     if store.trips.isEmpty && store.active == nil {
-                        Card {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("No trips yet").font(.system(size: 16, weight: .semibold))
-                                Text("Walks, drives and flights are saved here automatically, with the photos you took along the way.")
-                                    .font(.system(size: 14)).foregroundStyle(Theme.dim)
-                            }
-                        }
+                        EmptyState(symbol: "point.topleft.down.to.point.bottomright.curvepath",
+                                   title: "No trips yet",
+                                   detail: "Walks, drives and flights are saved here on their own, with the photos you took along the way.")
                     }
                     ForEach(groups) { g in
                         SectionLabel(text: g.title)
-                        ForEach(g.trips) { t in
-                            NavigationLink { TripDetail(trip: t) } label: { tripRow(t, live: false) }
-                                .buttonStyle(.plain)
+                        VStack(spacing: 0) {
+                            ForEach(Array(g.trips.enumerated()), id: \.element.id) { i, t in
+                                NavigationLink { TripDetail(trip: t) } label: { tripRow(t, live: false) }
+                                    .buttonStyle(.plain)
+                                if i < g.trips.count - 1 { Divider().overlay(Theme.hairline).padding(.leading, 74) }
+                            }
                         }
+                        .panel()
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .padding(.bottom, 100)
             }
+            .scrollIndicators(.hidden)
             .background(Theme.ground)
-            .navigationTitle("Trips")
+            .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(isPresented: $showReplay) { ReplayView() }
         }
     }
@@ -62,38 +64,39 @@ struct TripsScreen: View {
 
     private var replayCard: some View {
         Button { showReplay = true } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 Image(systemName: "play.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Color(red: 0.02, green: 0.13, blue: 0.11))
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
-                    .background(Theme.teal, in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Replay your map").font(.system(size: 15, weight: .semibold))
+                    .background(Theme.gold, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Replay your map").font(.system(size: 16)).foregroundStyle(Theme.text)
                     Text("Watch the fog clear, day by day").font(.system(size: 12)).foregroundStyle(Theme.dim)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Theme.dim)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .light)).foregroundStyle(Theme.dim)
             }
-            .padding(14)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(16)
+            .panel()
         }
         .buttonStyle(.plain)
     }
 
     private func tripRow(_ t: Trip, live: Bool) -> some View {
-        HStack(spacing: 12) {
-            IconTile(symbol: t.mainMode.symbol, color: t.mainMode.color, foreground: t.mainMode.tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(live ? "\(t.mainMode.label) now" : t.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+        HStack(spacing: 14) {
+            Emblem(symbol: t.mainMode.symbol, lit: live, size: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(live ? "\(t.mainMode.label) now" : t.title).font(.system(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
                 Text("\(t.start.formatted(.dateTime.month(.abbreviated).day())) · \(Units.distance(t.totalMeters)) · \(duration(t))")
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
             }
             Spacer()
-            Text("+\(Units.area(t.newKm2))").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.teal)
+            Text("+\(Units.area(t.newKm2))").font(.system(size: 13, weight: .light)).monospacedDigit().foregroundStyle(Theme.gold)
         }
-        .padding(14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private func duration(_ t: Trip) -> String {
@@ -114,13 +117,15 @@ struct TripDetail: View {
         ScrollView {
             VStack(spacing: 14) {
                 Map(initialPosition: .rect(routeRect)) {
-                    MapPolyline(coordinates: trip.coordinates).stroke(Theme.teal, lineWidth: 4)
-                    if let s = trip.coordinates.first { Marker("Start", systemImage: "flag.fill", coordinate: s).tint(.green) }
+                    MapPolyline(coordinates: trip.coordinates).stroke(Theme.gold, lineWidth: 3)
+                    if let s = trip.coordinates.first { Marker("Start", systemImage: "circle.fill", coordinate: s).tint(Theme.dim) }
                     if let e = trip.coordinates.last { Marker("End", systemImage: "flag.checkered", coordinate: e).tint(Theme.gold) }
                 }
                 .mapStyle(.standard(emphasis: .muted))
-                .frame(height: 260)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .environment(\.colorScheme, .dark)
+                .frame(height: 280)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                     StatTile(title: "Distance", value: Units.distance(trip.totalMeters))
@@ -133,7 +138,7 @@ struct TripDetail: View {
                 photoSection
 
                 Button(role: .destructive) { confirmDelete = true } label: {
-                    Text("Delete trip").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    Text("Delete trip").font(.system(size: 15)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .padding(.top, 8)
             }
@@ -162,7 +167,7 @@ struct TripDetail: View {
                     ForEach(photos.indices, id: \.self) { i in
                         Image(uiImage: photos[i]).resizable().scaledToFill()
                             .frame(height: 104).frame(maxWidth: .infinity)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .accessibilityLabel("Trip photo \(i + 1)")
                     }
                 }
@@ -174,9 +179,10 @@ struct TripDetail: View {
                 }
             } label: {
                 Label("Show photos from your trips", systemImage: "photo.on.rectangle")
-                    .font(.system(size: 15, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.text)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
             }
         }
     }
@@ -256,31 +262,32 @@ struct ReplayView: View {
                     Text("All time").tag(2)
                 }
                 .pickerStyle(.segmented)
-                HStack(spacing: 12) {
+                HStack(spacing: 14) {
                     Button { playing ? stop() : play() } label: {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(Color(red: 0.02, green: 0.13, blue: 0.11))
+                            .font(.system(size: 16, weight: .regular))
+                            .foregroundStyle(Theme.ink)
                             .frame(width: 48, height: 48)
-                            .background(Theme.teal, in: Circle())
+                            .background(Theme.gold, in: Circle())
                     }
                     .accessibilityLabel(playing ? "Pause" : "Play")
                     VStack(alignment: .leading, spacing: 6) {
                         Text(Geo.date(ofDay: day).formatted(date: .abbreviated, time: .omitted))
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 20, weight: .light)).monospacedDigit().foregroundStyle(Theme.text)
+                            .contentTransition(.numericText())
                         Slider(value: Binding(get: { Double(day) }, set: { day = Int($0) }),
                                in: Double(bounds.0)...Double(max(bounds.0 + 1, bounds.1)), step: 1)
                     }
                 }
             }
-            .padding(16)
-            .background(Theme.overlay, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(18)
+            .glass(26)
             .padding(16)
         }
         .overlay(alignment: .topLeading) {
             Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.text)
-                    .frame(width: 44, height: 44).background(Theme.overlay, in: Circle())
+                Image(systemName: "xmark").font(.system(size: 15, weight: .light)).foregroundStyle(Theme.text)
+                    .frame(width: 44, height: 44).glass(22)
             }
             .accessibilityLabel("Close replay")
             .padding(.leading, 16).padding(.top, 8)

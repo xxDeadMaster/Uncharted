@@ -8,40 +8,47 @@ struct BadgesScreen: View {
     @State private var selected: Badge?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    SectionLabel(text: "Treasures near you")
-                    if nearby.isEmpty {
-                        Card {
-                            Text(tracker.hasAny ? "No treasures within 2 miles right now. Head into the fog to find more."
-                                                : "Allow location to see treasures near you.")
-                                .font(.system(size: 14)).foregroundStyle(Theme.dim)
+        ScrollView {
+            VStack(spacing: 14) {
+                ScreenHeader(caps: "\(game.state.badges.count) of \(Badge.all.count) earned", title: "Badges")
+
+                SectionLabel(text: "Nearby")
+                if nearby.isEmpty {
+                    EmptyState(symbol: "sparkle.magnifyingglass",
+                               title: tracker.hasAny ? "Nothing close by" : "Location is off",
+                               detail: tracker.hasAny ? "Caches and gems hide in the fog. Head somewhere new to find them."
+                                                      : "Allow location to see treasures near you.")
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(nearby.enumerated()), id: \.element.id) { i, t in
+                            treasureRow(t)
+                            if i < nearby.count - 1 { Divider().overlay(Theme.hairline).padding(.leading, 74) }
                         }
                     }
-                    ForEach(nearby) { t in treasureRow(t) }
-
-                    HStack {
-                        SectionLabel(text: "Your badges")
-                        Text("\(game.state.badges.count) of \(Badge.all.count)")
-                            .font(.system(size: 13)).foregroundStyle(Theme.dim)
-                    }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                        ForEach(Badge.all) { b in badgeTile(b) }
-                    }
-                    HStack(spacing: 10) {
-                        StatTile(title: "Chests", value: "\(game.state.chests)")
-                        StatTile(title: "Gems", value: "\(game.state.gems)")
-                        StatTile(title: "Landmarks", value: "\(game.state.landmarks)")
-                    }
+                    .panel()
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+
+                SectionLabel(text: "Collection")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                    ForEach(Badge.all) { b in badgeTile(b) }
+                }
+                HStack(spacing: 10) {
+                    StatTile(title: "Caches", value: "\(game.state.chests)")
+                    StatTile(title: "Gems", value: "\(game.state.gems)")
+                    StatTile(title: "Sights", value: "\(game.state.landmarks)")
+                }
             }
-            .background(Theme.ground)
-            .navigationTitle("Badges")
-            .onAppear { summary = PlaceBook.shared.summary() }
-            .sheet(item: $selected) { b in badgeDetail(b).presentationDetents([.height(320)]) }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 100)
+        }
+        .scrollIndicators(.hidden)
+        .background(Theme.ground)
+        .onAppear { summary = PlaceBook.shared.summary() }
+        .sheet(item: $selected) { b in
+            badgeDetail(b)
+                .presentationDetents([.height(340)])
+                .presentationBackground(Theme.surface)
+                .presentationCornerRadius(28)
         }
     }
 
@@ -53,42 +60,47 @@ struct BadgesScreen: View {
             .prefix(6).map { $0 }
     }
 
+    private func kindName(_ k: Treasure.Kind) -> String {
+        switch k {
+        case .chest: return "Cache"
+        case .gem: return "Rare gem"
+        case .landmark: return "Landmark"
+        }
+    }
+
     private func treasureRow(_ t: Treasure) -> some View {
-        HStack(spacing: 12) {
-            IconTile(symbol: t.kind.symbol, color: t.kind.color, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+        HStack(spacing: 14) {
+            Emblem(symbol: t.kind.symbol, size: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t.kind == .landmark ? t.title : kindName(t.kind)).font(.system(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
                 Text("\(hunter.distanceText(t, from: tracker.location?.coordinate)) · \(t.kind == .landmark ? "visit to collect" : "hidden in the fog")")
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
             }
             Spacer()
-            Text("+\(t.xp) XP").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.gold)
+            Text("+\(t.xp)").font(.system(size: 14, weight: .light)).monospacedDigit().foregroundStyle(Theme.gold)
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 
     private func badgeTile(_ b: Badge) -> some View {
         let earned = game.state.badges[b.id] != nil
         let p = b.progress(game, summary)
         return Button { selected = b } label: {
-            VStack(spacing: 6) {
-                Image(systemName: b.symbol)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(earned ? Color(white: 0.08) : Color(white: 0.5))
-                    .frame(width: 48, height: 48)
-                    .background(earned ? Color(hue: b.hue, saturation: 0.6, brightness: 0.95) : Theme.track, in: Circle())
-                Text(b.title).font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(earned ? Theme.text : Theme.dim)
-                    .multilineTextAlignment(.center).lineLimit(2)
-                if !earned && p.target > 1 {
-                    Text("\(Int(min(p.current, p.target)).formatted())/\(Int(p.target).formatted())")
-                        .font(.system(size: 11)).foregroundStyle(Theme.dim)
+            VStack(spacing: 8) {
+                ZStack {
+                    if !earned && p.target > 1 {
+                        Ring(value: p.current / max(1, p.target), lineWidth: 1.5).frame(width: 54, height: 54)
+                    }
+                    Emblem(symbol: b.symbol, lit: earned, size: 46)
                 }
+                .frame(height: 56)
+                Text(b.title).font(.system(size: 12)).foregroundStyle(earned ? Theme.text : Theme.dim)
+                    .multilineTextAlignment(.center).lineLimit(2)
             }
-            .padding(.vertical, 12).padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 116, alignment: .top)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.vertical, 14).padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 124, alignment: .top)
+            .panel(18)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(b.title), \(earned ? "earned" : "not earned yet")")
@@ -98,23 +110,18 @@ struct BadgesScreen: View {
         let earned = game.state.badges[b.id]
         let p = b.progress(game, summary)
         return VStack(spacing: 14) {
-            Image(systemName: b.symbol)
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(earned != nil ? Color(white: 0.08) : Color(white: 0.55))
-                .frame(width: 84, height: 84)
-                .background(earned != nil ? Color(hue: b.hue, saturation: 0.6, brightness: 0.95) : Theme.track, in: Circle())
-            Text(b.title).font(Theme.display(24))
-            Text(b.detail).font(.system(size: 16)).foregroundStyle(Theme.dim)
+            Emblem(symbol: b.symbol, lit: earned != nil, size: 84)
+            Text(b.title).font(.system(size: 26, weight: .light)).foregroundStyle(Theme.text)
+            Text(b.detail).font(.system(size: 15)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
             if let d = earned {
-                Text("Earned \(d.formatted(date: .abbreviated, time: .omitted))").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.teal)
+                Caps(text: "Earned \(d.formatted(date: .abbreviated, time: .omitted))", color: Theme.gold)
             } else {
                 Bar(value: p.current / max(1, p.target)).frame(maxWidth: 220)
                 Text("\(Int(min(p.current, p.target)).formatted()) of \(Int(p.target).formatted())")
-                    .font(.system(size: 13)).foregroundStyle(Theme.dim)
+                    .font(.system(size: 13)).foregroundStyle(Theme.dim).monospacedDigit()
             }
         }
-        .padding(24)
+        .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.ground)
     }
 }

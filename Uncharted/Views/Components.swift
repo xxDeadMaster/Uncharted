@@ -1,95 +1,214 @@
 import SwiftUI
 
+// MARK: - Glass
+
+/// Smoked-glass panel with a hairline edge — the base of every card.
+struct Glass: ViewModifier {
+    var radius: CGFloat = 24
+    var opacity: Double = 0.62
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.surface.opacity(opacity)))
+            }
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+    }
+}
+
+/// Solid panel for list screens (no map behind it).
+struct Panel: ViewModifier {
+    var radius: CGFloat = 22
+    func body(content: Content) -> some View {
+        content
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+    }
+}
+
+extension View {
+    func glass(_ radius: CGFloat = 24, opacity: Double = 0.62) -> some View { modifier(Glass(radius: radius, opacity: opacity)) }
+    func panel(_ radius: CGFloat = 22) -> some View { modifier(Panel(radius: radius)) }
+}
+
 struct Card<Content: View>: View {
-    var padding: CGFloat = 16
+    var padding: CGFloat = 18
     @ViewBuilder var content: Content
     var body: some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .panel()
     }
 }
 
-struct Bar: View {
-    var value: Double
-    var color: Color = Theme.teal
-    var height: CGFloat = 6
+// MARK: - Type helpers
+
+struct Caps: View {
+    let text: String
+    var color: Color = Theme.dim
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.track)
-                Capsule().fill(color)
-                    .frame(width: max(value > 0 ? height : 0, g.size.width * min(1, max(0, value))))
-            }
-        }
-        .frame(height: height)
+        Text(text.uppercased()).font(Theme.caps).tracking(1.4).foregroundStyle(color)
     }
 }
 
 struct SectionLabel: View {
     let text: String
+    var trailing: String? = nil
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 13, weight: .bold))
-            .tracking(0.4)
-            .foregroundStyle(Theme.dim)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack {
+            Caps(text: text)
+            Spacer()
+            if let trailing { Text(trailing).font(.system(size: 12)).foregroundStyle(Theme.dim) }
+        }
+        .padding(.top, 8)
     }
 }
+
+/// A big thin number with a small unit beside it.
+struct Figure: View {
+    let value: String
+    var unit: String? = nil
+    var size: CGFloat = 26
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(value).font(Theme.number(size)).tracking(-size * 0.025)
+                .contentTransition(.numericText())
+            if let unit { Text(unit).font(.system(size: size * 0.5)).foregroundStyle(Theme.dim) }
+        }
+        .foregroundStyle(Theme.text)
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+
+// MARK: - Progress
+
+struct Bar: View {
+    var value: Double
+    var color: Color = Theme.gold
+    var height: CGFloat = 2
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.track)
+                Capsule().fill(color)
+                    .frame(width: max(value > 0 ? height * 2 : 0, g.size.width * min(1, max(0, value))))
+            }
+        }
+        .frame(height: height)
+        .animation(.easeOut(duration: 0.8), value: value)
+    }
+}
+
+struct Ring: View {
+    var value: Double
+    var lineWidth: CGFloat = 2
+    var body: some View {
+        ZStack {
+            Circle().stroke(Theme.track, lineWidth: lineWidth)
+            Circle().trim(from: 0, to: min(1, max(0.001, value)))
+                .stroke(Theme.gold, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .animation(.easeOut(duration: 0.9), value: value)
+    }
+}
+
+// MARK: - Tiles
 
 struct StatTile: View {
     let title: String
     let value: String
+    var unit: String? = nil
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 12)).foregroundStyle(Theme.dim)
-            Text(value).font(Theme.display(20)).foregroundStyle(Theme.text)
-                .lineLimit(1).minimumScaleFactor(0.7)
+        VStack(alignment: .leading, spacing: 6) {
+            Caps(text: title)
+            Figure(value: value, unit: unit, size: 24)
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
+        .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .panel(18)
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct IconTile: View {
+/// A thin gold line icon in a dark circle with a hairline ring.
+struct Emblem: View {
     let symbol: String
-    let color: Color
-    var foreground: Color = Color(white: 0.08)
+    var lit = true
     var size: CGFloat = 44
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.42, weight: .bold))
-            .foregroundStyle(foreground)
+            .font(.system(size: size * 0.38, weight: .light))
+            .foregroundStyle(lit ? Theme.gold : Theme.dim.opacity(0.6))
             .frame(width: size, height: size)
-            .background(color, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .background(Circle().fill(lit ? Theme.goldDeep.opacity(0.35) : Theme.raised))
+            .overlay(Circle().strokeBorder(lit ? Theme.gold.opacity(0.45) : Theme.hairline, lineWidth: 1))
     }
 }
 
-extension Treasure.Kind {
-    var color: Color {
-        switch self {
-        case .chest: return Theme.gold
-        case .gem: return Color(red: 0.62, green: 0.45, blue: 1)
-        case .landmark: return Color(red: 0.29, green: 0.55, blue: 0.95)
+/// Primary button: gold capsule, dark text.
+struct GoldButton: View {
+    let title: String
+    var symbol: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)) }
+                Text(title).font(.system(size: 16, weight: .semibold))
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Theme.gold, in: Capsule())
         }
+    }
+}
+
+/// Secondary button: hairline capsule.
+struct LineButton: View {
+    let title: String
+    var symbol: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .regular)) }
+                Text(title).font(.system(size: 15, weight: .medium))
+            }
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+    }
+}
+
+/// Calm empty state: an emblem, a line of text, an optional action.
+struct EmptyState: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    var body: some View {
+        VStack(spacing: 12) {
+            Emblem(symbol: symbol, lit: false, size: 56)
+            Text(title).font(Theme.title(17)).foregroundStyle(Theme.text)
+            Text(detail).font(.system(size: 14)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
+        }
+        .padding(.vertical, 28).padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
+        .panel()
     }
 }
 
 extension TravelMode {
-    var color: Color {
+    var shortLabel: String {
         switch self {
-        case .flying: return Color(red: 0.18, green: 0.31, blue: 0.49)
-        case .driving: return Color(red: 0.29, green: 0.23, blue: 0.12)
-        default: return Color(red: 0.12, green: 0.29, blue: 0.27)
-        }
-    }
-    var tint: Color {
-        switch self {
-        case .flying: return Color(red: 0.81, green: 0.89, blue: 1)
-        case .driving: return Color(red: 1, green: 0.85, blue: 0.54)
-        default: return Color(red: 0.61, green: 0.95, blue: 0.90)
+        case .stationary: return "Still"
+        case .walking: return "On foot"
+        case .driving: return "Driving"
+        case .flying: return "Flying"
         }
     }
 }
@@ -98,17 +217,51 @@ extension TravelMode {
 struct CelebrationBanner: View {
     let c: GameStore.Celebration
     var body: some View {
-        HStack(spacing: 12) {
-            IconTile(symbol: c.symbol, color: Theme.gold, size: 40)
+        HStack(spacing: 14) {
+            Emblem(symbol: c.symbol, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(c.title).font(.system(size: 15, weight: .bold))
+                Text(c.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
                 Text(c.detail).font(.system(size: 13)).foregroundStyle(Theme.dim)
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(Theme.overlay, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.gold.opacity(0.6), lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
+        .padding(14)
+        .glass(22, opacity: 0.75)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.gold.opacity(0.35), lineWidth: 1))
+        .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+    }
+}
+
+/// Floating glass tab bar (icons only, labels for VoiceOver).
+struct FloatingTabBar: View {
+    @Binding var selection: Int
+    let items: [(symbol: String, label: String)]
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { i in
+                let on = selection == i
+                Button {
+                    if selection != i {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        selection = i
+                    }
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: items[i].symbol)
+                            .font(.system(size: 19, weight: on ? .regular : .light))
+                            .foregroundStyle(on ? Theme.gold : Theme.dim)
+                        Circle().fill(on ? Theme.gold : .clear).frame(width: 4, height: 4)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(items[i].label)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(width: 280, height: 62)
+        .glass(31, opacity: 0.72)
+        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
     }
 }

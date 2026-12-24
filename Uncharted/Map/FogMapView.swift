@@ -32,6 +32,7 @@ struct FogMapView: UIViewRepresentable {
         map.showsScale = false
         map.showsUserLocation = showsUser
         map.isPitchEnabled = false
+        map.tintColor = TreasureIcon.gold
         map.overrideUserInterfaceStyle = style == .treasure ? .light : .dark
         context.coordinator.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         if let region = initialRegion {
@@ -122,25 +123,26 @@ struct FogMapView: UIViewRepresentable {
     }
 }
 
-/// Little rounded badges for chests, gems and landmarks on the map.
+/// Map markers: a dark glass disc with a hairline gold ring and a thin gold symbol.
 enum TreasureIcon {
+    static let gold = UIColor(red: 0.91, green: 0.76, blue: 0.48, alpha: 1)
+
     static func image(for kind: Treasure.Kind) -> UIImage {
-        let size = CGSize(width: 40, height: 40)
-        let color: UIColor
-        switch kind {
-        case .chest: color = UIColor(red: 1, green: 0.76, blue: 0.29, alpha: 1)
-        case .gem: color = UIColor(red: 0.62, green: 0.45, blue: 1, alpha: 1)
-        case .landmark: color = UIColor(red: 0.29, green: 0.55, blue: 0.95, alpha: 1)
-        }
+        let size = CGSize(width: 44, height: 44)
         return UIGraphicsImageRenderer(size: size).image { _ in
-            let r = CGRect(origin: .zero, size: size).insetBy(dx: 3, dy: 3)
-            color.withAlphaComponent(0.3).setFill()
-            UIBezierPath(roundedRect: r.insetBy(dx: -3, dy: -3), cornerRadius: 14).fill()
-            color.setFill()
-            UIBezierPath(roundedRect: r, cornerRadius: 11).fill()
-            let cfg = UIImage.SymbolConfiguration(pointSize: 16, weight: .bold)
+            let outer = CGRect(origin: .zero, size: size)
+            gold.withAlphaComponent(0.14).setFill()
+            UIBezierPath(ovalIn: outer).fill()
+            let disc = outer.insetBy(dx: 7, dy: 7)
+            UIColor(red: 0.06, green: 0.065, blue: 0.08, alpha: 0.92).setFill()
+            UIBezierPath(ovalIn: disc).fill()
+            gold.withAlphaComponent(0.8).setStroke()
+            let ring = UIBezierPath(ovalIn: disc.insetBy(dx: 0.5, dy: 0.5))
+            ring.lineWidth = 1
+            ring.stroke()
+            let cfg = UIImage.SymbolConfiguration(pointSize: 12, weight: .light)
             if let sym = UIImage(systemName: kind.symbol, withConfiguration: cfg)?
-                .withTintColor(UIColor(white: 0.08, alpha: 1), renderingMode: .alwaysOriginal) {
+                .withTintColor(gold, renderingMode: .alwaysOriginal) {
                 let s = sym.size
                 sym.draw(in: CGRect(x: (size.width - s.width) / 2, y: (size.height - s.height) / 2, width: s.width, height: s.height))
             }

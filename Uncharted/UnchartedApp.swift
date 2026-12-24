@@ -14,7 +14,7 @@ struct UnchartedApp: App {
         WindowGroup {
             RootView()
                 .preferredColorScheme(.dark)
-                .tint(Theme.teal)
+                .tint(Theme.gold)
         }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .background {
@@ -34,31 +34,29 @@ struct RootView: View {
     @AppStorage(SettingKey.onboarded) private var onboarded = false
     @State private var tab = 0
 
+    private let tabs: [(symbol: String, label: String)] = [
+        ("map", "Map"), ("point.topleft.down.to.point.bottomright.curvepath", "Trips"),
+        ("seal", "Badges"), ("globe.americas", "Explored")
+    ]
+
     var body: some View {
         if !onboarded {
-            OnboardingView { onboarded = true }
+            OnboardingView { withAnimation(.easeInOut(duration: 0.5)) { onboarded = true } }
         } else {
-            TabView(selection: $tab) {
-                MapScreen()
-                    .tabItem { Label("Map", systemImage: "map") }
-                    .tag(0)
-                TripsScreen()
-                    .tabItem { Label("Trips", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
-                    .tag(1)
-                BadgesScreen()
-                    .tabItem { Label("Badges", systemImage: "medal") }
-                    .tag(2)
-                ExploredScreen()
-                    .tabItem { Label("Explored", systemImage: "globe.americas") }
-                    .tag(3)
+            ZStack(alignment: .bottom) {
+                Theme.ground.ignoresSafeArea()
+                // Every screen stays alive so the map doesn't reload when you switch tabs.
+                ZStack {
+                    MapScreen().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
+                    TripsScreen().opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
+                    BadgesScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
+                    ExploredScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
+                }
+                .animation(.easeInOut(duration: 0.2), value: tab)
+                FloatingTabBar(selection: $tab, items: tabs)
+                    .padding(.bottom, 6)
             }
-            .onAppear {
-                let bar = UITabBarAppearance()
-                bar.configureWithOpaqueBackground()
-                bar.backgroundColor = UIColor(Theme.ground)
-                UITabBar.appearance().standardAppearance = bar
-                UITabBar.appearance().scrollEdgeAppearance = bar
-            }
+            .ignoresSafeArea(.keyboard)
         }
     }
 }

@@ -48,6 +48,7 @@ struct SettingsScreen: View {
             } header: {
                 Text("Tracking")
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 Toggle(isOn: $hideHome) { label("Hide my home area", "Stays fogged in replays") }
@@ -79,6 +80,7 @@ struct SettingsScreen: View {
             } footer: {
                 Text("Your map and trips stay on this iPhone. Nothing is uploaded unless you share it. To get your Google history: in Google Maps on your phone open Settings › Personal content › Export Timeline data, then pick the file here.")
             }
+            .listRowBackground(Theme.surface)
 
             Section("Units") {
                 Picker("Distances", selection: $units) {
@@ -87,16 +89,21 @@ struct SettingsScreen: View {
                 }
                 .pickerStyle(.segmented)
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.0")
+                Text("Uncharted 1.1")
             }
+            .listRowBackground(Theme.surface)
         }
         .scrollContentBackground(.hidden)
         .background(Theme.ground)
+        .tint(Theme.gold)
         .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Theme.ground, for: .navigationBar)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             importProgress = 0
@@ -136,11 +143,11 @@ struct SettingsScreen: View {
         return Button { styleRaw = s.rawValue } label: {
             VStack(spacing: 6) {
                 swatch(s).frame(height: 56).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Text(s.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
+                Text(s.label).font(.system(size: 12)).foregroundStyle(selected ? Theme.gold : Theme.text)
             }
             .padding(8)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(selected ? Theme.teal : .clear, lineWidth: 2))
+            .panel(16)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? Theme.gold : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(s.label)
@@ -150,15 +157,20 @@ struct SettingsScreen: View {
     @ViewBuilder private func swatch(_ s: FogStyle) -> some View {
         switch s {
         case .clouds:
-            RadialGradient(colors: [Color(white: 0.86), Color(red: 0.66, green: 0.71, blue: 0.77), Color(red: 0.52, green: 0.57, blue: 0.65)],
-                           center: UnitPoint(x: 0.3, y: 0.4), startRadius: 0, endRadius: 60)
+            RadialGradient(colors: [Color(white: 0.34), Color(white: 0.2), Color(white: 0.08)],
+                           center: UnitPoint(x: 0.35, y: 0.4), startRadius: 0, endRadius: 70)
         case .treasure:
-            RadialGradient(colors: [Color(red: 0.95, green: 0.90, blue: 0.78), Color(red: 0.85, green: 0.75, blue: 0.57), Color(red: 0.55, green: 0.35, blue: 0.17)],
-                           center: UnitPoint(x: 0.6, y: 0.5), startRadius: 0, endRadius: 60)
+            RadialGradient(colors: [Color(red: 0.93, green: 0.88, blue: 0.78), Color(red: 0.78, green: 0.68, blue: 0.52), Color(red: 0.30, green: 0.20, blue: 0.10)],
+                           center: UnitPoint(x: 0.55, y: 0.5), startRadius: 0, endRadius: 70)
         case .scanner:
             ZStack {
-                Color(red: 0.02, green: 0.045, blue: 0.08)
-                RoundedRectangle(cornerRadius: 10).stroke(Color(red: 0.16, green: 0.88, blue: 1), lineWidth: 2).blur(radius: 3)
+                Color(red: 0.03, green: 0.035, blue: 0.045)
+                Canvas { ctx, size in
+                    var p = Path()
+                    stride(from: 0.0, through: size.width, by: 9).forEach { x in p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height)) }
+                    stride(from: 0.0, through: size.height, by: 9).forEach { y in p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y)) }
+                    ctx.stroke(p, with: .color(Theme.gold.opacity(0.25)), lineWidth: 0.5)
+                }
             }
         }
     }

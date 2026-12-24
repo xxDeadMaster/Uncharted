@@ -10,7 +10,15 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             Theme.ground.ignoresSafeArea()
-            VStack(spacing: 24) {
+            SmokeBackdrop().ignoresSafeArea().opacity(0.9)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    ForEach(0..<3) { i in
+                        Capsule().fill(i == page ? Theme.gold : Theme.track).frame(width: i == page ? 22 : 8, height: 3)
+                    }
+                }
+                .animation(.easeInOut, value: page)
+                .padding(.top, 12)
                 Spacer()
                 Group {
                     switch page {
@@ -19,13 +27,15 @@ struct OnboardingView: View {
                     default: always
                     }
                 }
-                .transition(.opacity)
+                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                        removal: .opacity))
                 Spacer()
-                button
+                buttons
             }
-            .padding(24)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 12)
         }
-        .animation(.easeInOut, value: page)
+        .animation(.easeInOut(duration: 0.4), value: page)
         .onChange(of: tracker.authorization) { _, s in
             if page == 1 && (s == .authorizedWhenInUse || s == .authorizedAlways) { page = 2 }
             if page == 2 && s == .authorizedAlways { finish() }
@@ -33,85 +43,95 @@ struct OnboardingView: View {
     }
 
     private var intro: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "cloud.fog.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(Theme.teal)
-            Text("The world starts uncharted")
-                .font(Theme.display(30))
-                .multilineTextAlignment(.center)
-            Text("Everything is covered in fog. Walk, drive or fly and it clears where you go — for good.")
-                .font(.system(size: 17))
-                .foregroundStyle(Theme.dim)
-                .multilineTextAlignment(.center)
-            VStack(alignment: .leading, spacing: 12) {
-                row("figure.walk", "Walking clears a street-wide path")
-                row("car.fill", "Driving clears a wider band")
-                row("airplane", "Flying clears miles at a time")
-                row("shippingbox.fill", "Find treasures, earn badges, level up")
+        VStack(alignment: .leading, spacing: 18) {
+            Caps(text: "Uncharted", color: Theme.gold)
+            Text("The world starts\nin the fog.")
+                .font(.system(size: 40, weight: .light)).tracking(-1.2)
+                .foregroundStyle(Theme.text)
+            Text("Walk, drive or fly and it clears where you go. For good.")
+                .font(.system(size: 17)).foregroundStyle(Theme.dim)
+            VStack(alignment: .leading, spacing: 16) {
+                row("figure.walk", "On foot", "A street-wide path")
+                row("car", "By car", "A wider band along the road")
+                row("airplane", "In the air", "Miles at a time")
+                row("seal", "Along the way", "Caches, badges and levels")
             }
-            .padding(.top, 8)
+            .padding(.top, 14)
         }
     }
 
     private var permission: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "location.circle.fill").font(.system(size: 64)).foregroundStyle(Theme.teal)
-            Text("Allow your location").font(Theme.display(28))
-            Text("Uncharted needs your location to clear the fog. Your map stays on this iPhone and is never uploaded.")
-                .font(.system(size: 17)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 18) {
+            Emblem(symbol: "location", size: 64)
+            Text("Your location\nclears the fog.").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.text)
+            Text("Your map stays on this iPhone. Nothing is uploaded.")
+                .font(.system(size: 17)).foregroundStyle(Theme.dim)
         }
     }
 
     private var always: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "moon.stars.fill").font(.system(size: 60)).foregroundStyle(Theme.gold)
-            Text("Keep exploring with the app closed").font(Theme.display(26)).multilineTextAlignment(.center)
-            Text("Choose \u{201C}Change to Always Allow\u{201D} so walks, drives and flights count even when Uncharted isn't open. You can change this any time in Settings.")
-                .font(.system(size: 17)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 18) {
+            Emblem(symbol: "moon.stars", size: 64)
+            Text("Keep exploring\nwith the app closed.").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.text)
+            Text("Choose \u{201C}Change to Always Allow\u{201D} so walks, drives and flights count even when Uncharted isn't open.")
+                .font(.system(size: 17)).foregroundStyle(Theme.dim)
         }
     }
 
-    private func row(_ symbol: String, _ text: String) -> some View {
+    private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.teal).frame(width: 28)
-            Text(text).font(.system(size: 16))
+            Emblem(symbol: symbol, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 15)).foregroundStyle(Theme.text)
+                Text(detail).font(.system(size: 13)).foregroundStyle(Theme.dim)
+            }
         }
     }
 
-    @ViewBuilder private var button: some View {
+    @ViewBuilder private var buttons: some View {
         switch page {
         case 0:
-            primary("Get started") { page = 1 }
+            GoldButton(title: "Begin") { page = 1 }
         case 1:
-            primary("Allow location") {
+            GoldButton(title: "Allow location") {
                 if tracker.hasAny { page = 2 } else { tracker.requestPermission() }
             }
         default:
-            VStack(spacing: 12) {
-                primary("Allow Always") {
+            VStack(spacing: 10) {
+                GoldButton(title: "Allow Always") {
                     if tracker.hasAlways { finish() } else { tracker.requestPermission() }
                 }
-                Button("Not now") { finish() }
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.dim)
-                    .frame(height: 44)
+                LineButton(title: "Not now") { finish() }
             }
-        }
-    }
-
-    private func primary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Color(red: 0.02, green: 0.13, blue: 0.11))
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Theme.teal, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
     private func finish() {
         Tracker.shared.start()
         done()
+    }
+}
+
+/// Slow-drifting smoke behind onboarding (stops when Reduce Motion is on).
+struct SmokeBackdrop: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { tl in
+            Canvas { ctx, size in
+                let t = tl.date.timeIntervalSinceReferenceDate
+                guard let img = FogTextures.clouds.map({ Image(decorative: $0, scale: 1) }) else { return }
+                let side = max(size.width, size.height) * 1.2
+                let dx = CGFloat((t * 6).truncatingRemainder(dividingBy: Double(side)))
+                ctx.opacity = 0.55
+                for i in -1...1 {
+                    ctx.draw(img, in: CGRect(x: CGFloat(i) * side - dx, y: size.height * 0.15, width: side, height: side))
+                }
+                ctx.opacity = 1
+                ctx.fill(Path(CGRect(origin: .zero, size: size)),
+                         with: .linearGradient(Gradient(colors: [Theme.ground.opacity(0.2), Theme.ground]),
+                                               startPoint: CGPoint(x: 0, y: size.height * 0.3), endPoint: CGPoint(x: 0, y: size.height)))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

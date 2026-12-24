@@ -60,14 +60,14 @@ final class FogRenderer: MKOverlayRenderer {
             }
         case .treasure:
             // Burnt edge, then a ragged hole.
-            ctx.setFillColor(CGColor(red: 0.20, green: 0.11, blue: 0.04, alpha: 0.85))
-            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.86, jitter: true)) }
+            ctx.setFillColor(CGColor(red: 0.24, green: 0.15, blue: 0.07, alpha: 0.75))
+            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.82, jitter: true)) }
             ctx.setBlendMode(.clear)
             for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.74, jitter: true)) }
         case .scanner:
             // Glowing rim, then a clean hole.
-            ctx.setFillColor(CGColor(red: 0.16, green: 0.88, blue: 1.0, alpha: 0.35))
-            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.86 + 0.0, jitter: false).insetBy(dx: -3 * pt, dy: -3 * pt)) }
+            ctx.setFillColor(CGColor(red: 0.91, green: 0.76, blue: 0.48, alpha: 0.30))
+            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.80, jitter: false).insetBy(dx: -1.5 * pt, dy: -1.5 * pt)) }
             ctx.setBlendMode(.clear)
             for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.74, jitter: false)) }
         }
@@ -154,18 +154,18 @@ final class FogRenderer: MKOverlayRenderer {
     private func drawFog(_ ctx: CGContext, _ r: CGRect, pt: Double) {
         switch style {
         case .clouds:
-            ctx.setFillColor(CGColor(red: 0.62, green: 0.67, blue: 0.75, alpha: 1))
+            ctx.setFillColor(CGColor(red: 0.085, green: 0.09, blue: 0.105, alpha: 1))
             ctx.fill(r)
-            tile(ctx, FogTextures.clouds, r, tilePoints: 320 * pt)
+            tile(ctx, FogTextures.clouds, r, tilePoints: 420 * pt)
         case .treasure:
-            ctx.setFillColor(CGColor(red: 0.85, green: 0.75, blue: 0.57, alpha: 1))
+            ctx.setFillColor(CGColor(red: 0.88, green: 0.82, blue: 0.70, alpha: 1))
             ctx.fill(r)
             tile(ctx, FogTextures.paper, r, tilePoints: 260 * pt)
         case .scanner:
-            ctx.setFillColor(CGColor(red: 0.02, green: 0.045, blue: 0.08, alpha: 1))
+            ctx.setFillColor(CGColor(red: 0.030, green: 0.034, blue: 0.044, alpha: 1))
             ctx.fill(r)
-            let step = 22 * pt
-            ctx.setStrokeColor(CGColor(red: 0.07, green: 0.19, blue: 0.28, alpha: 1))
+            let step = 24 * pt
+            ctx.setStrokeColor(CGColor(red: 0.91, green: 0.76, blue: 0.48, alpha: 0.13))
             ctx.setLineWidth(pt)
             var x = floor(r.minX / step) * step
             while x <= r.maxX { ctx.move(to: CGPoint(x: x, y: r.minY)); ctx.addLine(to: CGPoint(x: x, y: r.maxY)); x += step }
@@ -188,10 +188,12 @@ final class FogRenderer: MKOverlayRenderer {
 
 /// Seamless textures for the fog, made once from random noise.
 enum FogTextures {
-    static let clouds: CGImage? = make(frequency: 9, colors: (CIColor(red: 0.93, green: 0.95, blue: 0.98, alpha: 0.95),
-                                                              CIColor(red: 0.55, green: 0.60, blue: 0.69, alpha: 0.55)))
-    static let paper: CGImage? = make(frequency: 3, colors: (CIColor(red: 0.95, green: 0.88, blue: 0.74, alpha: 0.9),
-                                                             CIColor(red: 0.70, green: 0.55, blue: 0.33, alpha: 0.6)))
+    /// Smoke: charcoal wisps.
+    static let clouds: CGImage? = make(frequency: 6, colors: (CIColor(red: 0.30, green: 0.31, blue: 0.34, alpha: 0.85),
+                                                              CIColor(red: 0.05, green: 0.055, blue: 0.065, alpha: 0.6)))
+    /// Parchment: warm paper grain.
+    static let paper: CGImage? = make(frequency: 3, colors: (CIColor(red: 0.95, green: 0.91, blue: 0.82, alpha: 0.9),
+                                                             CIColor(red: 0.74, green: 0.63, blue: 0.46, alpha: 0.55)))
 
     /// Blurred random noise, wrapped so the edges match, coloured between two tones.
     private static func make(frequency: Double, colors: (CIColor, CIColor)) -> CGImage? {

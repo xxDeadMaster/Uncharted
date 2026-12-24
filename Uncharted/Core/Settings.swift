@@ -29,9 +29,9 @@ enum FogStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .clouds: return "Clouds"
-        case .treasure: return "Treasure map"
-        case .scanner: return "Scanner"
+        case .clouds: return "Smoke"
+        case .treasure: return "Parchment"
+        case .scanner: return "Grid"
         }
     }
 }
@@ -55,18 +55,26 @@ enum BatteryMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// Obsidian: near-black, smoked glass, thin numerals, one gold accent.
 enum Theme {
-    static let ground = Color(red: 0.055, green: 0.090, blue: 0.149)   // #0E1726
-    static let card = Color(red: 0.102, green: 0.149, blue: 0.227)     // #1A263A
-    static let track = Color(red: 0.169, green: 0.227, blue: 0.322)    // #2B3A52
-    static let teal = Color(red: 0.239, green: 0.839, blue: 0.769)     // #3DD6C4
-    static let gold = Color(red: 1.0, green: 0.761, blue: 0.294)       // #FFC24B
-    static let text = Color(red: 0.957, green: 0.965, blue: 0.980)
-    static let dim = Color(red: 0.604, green: 0.655, blue: 0.733)      // #9AA7BB
-    static let overlay = Color(red: 0.055, green: 0.090, blue: 0.149).opacity(0.9)
-    static func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
-    }
+    static let ground = Color(red: 0.027, green: 0.031, blue: 0.039)      // #07080A
+    static let surface = Color(red: 0.071, green: 0.078, blue: 0.094)     // #121418
+    static let raised = Color(red: 0.105, green: 0.114, blue: 0.133)      // #1B1D22
+    static let hairline = Color.white.opacity(0.09)
+    static let track = Color.white.opacity(0.08)
+    static let text = Color(red: 0.949, green: 0.941, blue: 0.925)        // #F2F0EC
+    static let dim = Color(red: 0.580, green: 0.569, blue: 0.553)         // #94918D
+    static let gold = Color(red: 0.910, green: 0.761, blue: 0.478)        // #E8C27A
+    static let goldDeep = Color(red: 0.42, green: 0.33, blue: 0.17)
+    static let ink = Color(red: 0.06, green: 0.05, blue: 0.03)            // text on gold
+    static let danger = Color(red: 0.93, green: 0.45, blue: 0.40)
+
+    /// Big thin numbers.
+    static func number(_ size: CGFloat) -> Font { .system(size: size, weight: .light).monospacedDigit() }
+    /// Headings.
+    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .regular) }
+    /// Small spaced-out capitals.
+    static let caps = Font.system(size: 11, weight: .medium)
 }
 
 /// Miles or kilometers, following the phone's region (changeable in Settings).
