@@ -1,0 +1,58 @@
+name: Build Uncharted
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # Builds when started by hand, or when a commit message contains [build]
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Draw the app icon
+        run: swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Create the Xcode project
+        run: xcodegen generate
+
+      - name: Build the app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Uncharted.xcodeproj \
+            -target Uncharted \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Release-iphoneos/Uncharted.app
+
+      - name: Package Uncharted.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/Uncharted.app Payload/
+          zip -qry Uncharted.ipa Payload
+
+      - name: Upload Uncharted.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Uncharted-ipa
+          path: Uncharted.ipa
+
+      - name: Upload build log (if something failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

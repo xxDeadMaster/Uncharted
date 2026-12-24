@@ -1,0 +1,217 @@
+import MapKit
+import CoreImage
+
+/// Covers the whole world; the renderer paints fog everywhere you haven't been.
+final class FogOverlay: NSObject, MKOverlay {
+    let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
+    let boundingMapRect = MKMapRect.world
+}
+
+/// Paints the fog in one of three looks and cuts holes where you've been.
+final class FogRenderer: MKOverlayRenderer {
+    let style: FogStyle
+    /// Replay: only show what was uncovered up to this day.
+    private var _cutoff: Int?
+    /// Keep this spot fogged (privacy for replays).
+    let hiddenHome: CLLocationCoordinate2D?
+    private let lock = NSLock()
+
+    var cutoffDay: Int? {
+        get { lock.lock(); defer { lock.unlock() }; return _cutoff }
+        set { lock.lock(); _cutoff = newValue; lock.unlock() }
+    }
+
+    init(overlay: MKOverlay, style: FogStyle, hiddenHome: CLLocationCoordinate2D? = nil) {
+        self.style = style
+        self.hiddenHome = hiddenHome
+        super.init(overlay: overlay)
+    }
+
+    private struct Shape {
+        let rect: MKMapRect
+    }
+
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in ctx: CGContext) {
+        let snap = FogStore.shared.snapshot
+        let cutoff = cutoffDay
+        let pt = 1 / Double(zoomScale)                     // one screen point, in map points
+        let r = rect(for: mapRect)
+
+        drawFog(ctx, r, pt: pt)
+
+        // Cells smaller than ~3 screen points are merged into bigger ones when zoomed out.
+        let displayZ = max(0, min(Geo.fineZ, Int(floor(28 - log2(3 * pt)))))
+        let pad = max(Geo.cellSize(Geo.skyZ), 40 * pt)
+        let area = mapRect.insetBy(dx: -pad, dy: -pad)
+        let shapes = collectShapes(snap, in: area, displayZ: displayZ, cutoff: cutoff)
+        guard !shapes.isEmpty else { return }
+
+        switch style {
+        case .clouds:
+            // Soft-edged holes.
+            ctx.setBlendMode(.destinationOut)
+            let colors = [CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 0)] as CFArray
+            guard let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceGray(), colors: colors,
+                                        locations: [0, 0.55, 1]) else { return }
+            for s in shapes {
+                let c = CGPoint(x: s.rect.midX, y: s.rect.midY)
+                ctx.drawRadialGradient(grad, startCenter: c, startRadius: 0, endCenter: c,
+                                       endRadius: s.rect.width * 1.0, options: [])
+            }
+        case .treasure:
+            // Burnt edge, then a ragged hole.
+            ctx.setFillColor(CGColor(red: 0.20, green: 0.11, blue: 0.04, alpha: 0.85))
+            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.86, jitter: true)) }
+            ctx.setBlendMode(.clear)
+            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.74, jitter: true)) }
+        case .scanner:
+            // Glowing rim, then a clean hole.
+            ctx.setFillColor(CGColor(red: 0.16, green: 0.88, blue: 1.0, alpha: 0.35))
+            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.86 + 0.0, jitter: false).insetBy(dx: -3 * pt, dy: -3 * pt)) }
+            ctx.setBlendMode(.clear)
+            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.74, jitter: false)) }
+        }
+        ctx.setBlendMode(.normal)
+
+        // Privacy: fog stays over home in replays.
+        if let home = hiddenHome {
+            let p = MKMapPoint(home)
+            let rad = 400 * MKMapPointsPerMeterAtLatitude(home.latitude)
+            let hr = MKMapRect(x: p.x - rad, y: p.y - rad, width: rad * 2, height: rad * 2)
+            if hr.intersects(mapRect) {
+                ctx.saveGState()
+                ctx.addEllipse(in: rect(for: hr))
+                ctx.clip()
+                drawFog(ctx, rect(for: hr), pt: pt)
+                ctx.restoreGState()
+            }
+        }
+    }
+
+    private func circle(_ r: MKMapRect, _ k: Double, jitter: Bool) -> CGRect {
+        var radius = r.width * k
+        if jitter {
+            let h = (Int(r.minX / r.width) &* 73_856_093) ^ (Int(r.minY / r.width) &* 19_349_663)
+            radius *= 0.92 + Double(abs(h) % 17) / 100
+        }
+        return CGRect(x: r.midX - radius, y: r.midY - radius, width: radius * 2, height: radius * 2)
+    }
+
+    private func collectShapes(_ snap: FogSnapshot, in area: MKMapRect, displayZ: Int, cutoff: Int?) -> [Shape] {
+        var shapes: [Shape] = []
+        var merged = Set<UInt64>()
+        func add(z: Int, x: Int, y: Int) {
+            if z > displayZ {
+                let shift = z - displayZ
+                let k = (UInt64(x >> shift) << 32) | UInt64(y >> shift)
+                if merged.insert(k).inserted {
+                    shapes.append(Shape(rect: Geo.rect(z: displayZ, x: x >> shift, y: y >> shift)))
+                }
+            } else {
+                shapes.append(Shape(rect: Geo.rect(z: z, x: x, y: y)))
+            }
+        }
+        func ok(_ day: Int32) -> Bool { cutoff == nil || Int(day) <= cutoff! }
+
+        for key in bucketKeys(snap, in: area) {
+            guard let b = snap.buckets[key] else { continue }
+            let (bx, by) = Geo.bucketXY(key)
+            let bucketRect = Geo.rect(z: Geo.skyZ, x: bx, y: by)
+            guard bucketRect.intersects(area) else { continue }
+            if let d = b.fullDay, ok(d) {
+                add(z: Geo.skyZ, x: bx, y: by)
+                continue
+            }
+            for (k, d) in b.road where ok(d) {
+                let x = (bx << 5) | (Int(k) >> 5), y = (by << 5) | (Int(k) & 31)
+                add(z: Geo.roadZ, x: x, y: y)
+            }
+            for (k, d) in b.fine where ok(d) {
+                let x = (bx << 7) | (Int(k) >> 7), y = (by << 7) | (Int(k) & 127)
+                add(z: Geo.fineZ, x: x, y: y)
+            }
+        }
+        return shapes
+    }
+
+    private func bucketKeys(_ snap: FogSnapshot, in area: MKMapRect) -> [UInt64] {
+        let size = Geo.cellSize(Geo.skyZ - 5)                // parent tiles (~150 km)
+        let x0 = Int(max(0, area.minX) / size), x1 = Int(min(Geo.worldPoints - 1, area.maxX) / size)
+        let y0 = Int(max(0, area.minY) / size), y1 = Int(min(Geo.worldPoints - 1, area.maxY) / size)
+        let count = (x1 - x0 + 1) * (y1 - y0 + 1)
+        if count > 2000 { return Array(snap.buckets.keys) }
+        var keys: [UInt64] = []
+        for x in stride(from: x0, through: x1, by: 1) {
+            for y in stride(from: y0, through: y1, by: 1) {
+                if let list = snap.index[Geo.bucketKey(x: x, y: y)] { keys.append(contentsOf: list) }
+            }
+        }
+        return keys
+    }
+
+    // MARK: The fog itself
+
+    private func drawFog(_ ctx: CGContext, _ r: CGRect, pt: Double) {
+        switch style {
+        case .clouds:
+            ctx.setFillColor(CGColor(red: 0.62, green: 0.67, blue: 0.75, alpha: 1))
+            ctx.fill(r)
+            tile(ctx, FogTextures.clouds, r, tilePoints: 320 * pt)
+        case .treasure:
+            ctx.setFillColor(CGColor(red: 0.85, green: 0.75, blue: 0.57, alpha: 1))
+            ctx.fill(r)
+            tile(ctx, FogTextures.paper, r, tilePoints: 260 * pt)
+        case .scanner:
+            ctx.setFillColor(CGColor(red: 0.02, green: 0.045, blue: 0.08, alpha: 1))
+            ctx.fill(r)
+            let step = 22 * pt
+            ctx.setStrokeColor(CGColor(red: 0.07, green: 0.19, blue: 0.28, alpha: 1))
+            ctx.setLineWidth(pt)
+            var x = floor(r.minX / step) * step
+            while x <= r.maxX { ctx.move(to: CGPoint(x: x, y: r.minY)); ctx.addLine(to: CGPoint(x: x, y: r.maxY)); x += step }
+            var y = floor(r.minY / step) * step
+            while y <= r.maxY { ctx.move(to: CGPoint(x: r.minX, y: y)); ctx.addLine(to: CGPoint(x: r.maxX, y: y)); y += step }
+            ctx.strokePath()
+        }
+    }
+
+    private func tile(_ ctx: CGContext, _ image: CGImage?, _ r: CGRect, tilePoints: Double) {
+        guard let image else { return }
+        let t = tilePoints
+        let origin = CGPoint(x: floor(r.minX / t) * t, y: floor(r.minY / t) * t)
+        ctx.saveGState()
+        ctx.clip(to: r)
+        ctx.draw(image, in: CGRect(origin: origin, size: CGSize(width: t, height: t)), byTiling: true)
+        ctx.restoreGState()
+    }
+}
+
+/// Seamless textures for the fog, made once from random noise.
+enum FogTextures {
+    static let clouds: CGImage? = make(frequency: 9, colors: (CIColor(red: 0.93, green: 0.95, blue: 0.98, alpha: 0.95),
+                                                              CIColor(red: 0.55, green: 0.60, blue: 0.69, alpha: 0.55)))
+    static let paper: CGImage? = make(frequency: 3, colors: (CIColor(red: 0.95, green: 0.88, blue: 0.74, alpha: 0.9),
+                                                             CIColor(red: 0.70, green: 0.55, blue: 0.33, alpha: 0.6)))
+
+    /// Blurred random noise, wrapped so the edges match, coloured between two tones.
+    private static func make(frequency: Double, colors: (CIColor, CIColor)) -> CGImage? {
+        let size = 256.0
+        guard let noise = CIFilter(name: "CIRandomGenerator")?.outputImage else { return nil }
+        let blur = size / frequency / 3
+        // Tile 3x3 then blur and crop the middle, so the texture repeats without seams.
+        let base = noise.cropped(to: CGRect(x: 0, y: 0, width: size, height: size))
+        var tiled = base
+        for dx in -1...1 {
+            for dy in -1...1 where !(dx == 0 && dy == 0) {
+                tiled = base.transformed(by: CGAffineTransform(translationX: CGFloat(dx) * size, y: CGFloat(dy) * size))
+                    .composited(over: tiled)
+            }
+        }
+        let blurred = tiled.applyingGaussianBlur(sigma: blur)
+            .cropped(to: CGRect(x: 0, y: 0, width: size, height: size))
+        let mono = blurred.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0,
+                                                                          kCIInputContrastKey: 3.2])
+        let toned = mono.applyingFilter("CIFalseColor", parameters: ["inputColor0": colors.1, "inputColor1": colors.0])
+        return CIContext().createCGImage(toned, from: CGRect(x: 0, y: 0, width: size, height: size))
+    }
+}

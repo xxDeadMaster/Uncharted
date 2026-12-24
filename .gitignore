@@ -1,0 +1,7 @@
+*.xcodeproj/
+build/
+Payload/
+*.ipa
+Uncharted/Info.plist
+Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png
+.DS_Store
