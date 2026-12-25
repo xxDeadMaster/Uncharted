@@ -14,6 +14,7 @@ enum SettingKey {
     static let dailyGoal = "dailyGoalKm2"
     static let weeklyRecap = "weeklyRecap"
     static let liveActivity = "liveActivity"
+    static let mapType = "mapType"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -27,6 +28,7 @@ enum SettingKey {
             dailyGoal: DailyGoal.regular.km2,
             weeklyRecap: true,
             liveActivity: true,
+            mapType: MapType.standard.rawValue,
             units: Locale.current.measurementSystem == .metric ? "metric" : "imperial"
         ])
     }
@@ -66,6 +68,26 @@ enum FogStyle: String, CaseIterable, Identifiable {
         case .aurora: return [Color(red: 0.20, green: 0.80, blue: 0.68), Color(red: 0.30, green: 0.12, blue: 0.50)]
         case .neon: return [Color(red: 0.95, green: 0.20, blue: 0.70), Color(red: 0.04, green: 0.03, blue: 0.08)]
         case .gilded: return [Color(red: 0.98, green: 0.86, blue: 0.55), Color(red: 0.55, green: 0.38, blue: 0.12)]
+        }
+    }
+}
+
+/// The map under the fog, like Apple Maps' map picker.
+enum MapType: String, CaseIterable, Identifiable {
+    case standard, satellite, hybrid
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .standard: return "Standard"
+        case .satellite: return "Satellite"
+        case .hybrid: return "Hybrid"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .standard: return "map"
+        case .satellite: return "globe.americas.fill"
+        case .hybrid: return "square.2.layers.3d"
         }
     }
 }

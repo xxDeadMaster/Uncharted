@@ -20,6 +20,8 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var lastPlaceLookup: CLLocation?
     private var lastTreasureRefresh: CLLocation?
     private var defaults: UserDefaults { .standard }
+    /// Keeps "While Using" location alive after you leave the app (shows the blue pill).
+    private var session: AnyObject?
 
     override init() {
         super.init()
@@ -52,9 +54,19 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// Accuracy and background use follow the battery setting and how you are moving.
     func applySettings() {
         let battery = BatteryMode(rawValue: defaults.string(forKey: SettingKey.battery) ?? "") ?? .smart
-        let background = defaults.bool(forKey: SettingKey.background) && hasAlways
+        // With "Always" it runs quietly. With "While Using" it keeps going after you leave the app too,
+        // as long as tracking started while the app was open (iOS shows a blue location pill).
+        let background = defaults.bool(forKey: SettingKey.background) && hasAny
         manager.allowsBackgroundLocationUpdates = background
-        manager.showsBackgroundLocationIndicator = false
+        manager.showsBackgroundLocationIndicator = background && !hasAlways
+        if background && !hasAlways {
+            if session == nil, UIApplication.shared.applicationState != .background {
+                session = CLBackgroundActivitySession()
+            }
+        } else if let s = session as? CLBackgroundActivitySession {
+            s.invalidate()
+            session = nil
+        }
         switch (battery, mode) {
         case (.precise, _):
             manager.desiredAccuracy = kCLLocationAccuracyBest

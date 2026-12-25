@@ -11,6 +11,8 @@ struct Place: Codable, Hashable {
     var countryCode: String
     /// Rough size of the city (from Apple's place data), for the city percentage.
     var cityAreaKm2: Double?
+    /// True once the city's size has been looked up by name (older versions guessed it wrongly).
+    var areaChecked: Bool?
 }
 
 /// Looks up which place each uncovered sky cell is in (a few per minute, as Apple asks), and keeps the list.
@@ -22,6 +24,8 @@ final class PlaceBook: ObservableObject {
 
     private var lookup: [String: Int32] = [:]
     private var queue: [UInt64] = []
+    /// Places whose city size still needs looking up.
+    private var areaQueue: [Int] = []
     private var busy = false
     private let geocoder = CLGeocoder()
 
@@ -32,7 +36,13 @@ final class PlaceBook: ObservableObject {
     private init() {
         if let d = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode([Place].self, from: d) {
             places = saved
-            for (i, p) in saved.enumerated() { lookup[key(p)] = Int32(i) }
+            for (i, p) in saved.enumerated() {
+                lookup[key(p)] = Int32(i)
+                if p.areaChecked != true {
+                    places[i].cityAreaKm2 = nil
+                    areaQueue.append(i)
+                }
+            }
         }
     }
 
@@ -61,7 +71,19 @@ final class PlaceBook: ObservableObject {
     }
 
     private func next() {
-        guard !busy, !queue.isEmpty else { return }
+        guard !busy else { return }
+        if !areaQueue.isEmpty {
+            busy = true
+            let i = areaQueue.removeFirst()
+            lookUpCityArea(i) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                    self.busy = false
+                    self.next()
+                }
+            }
+            return
+        }
+        guard !queue.isEmpty else { return }
         busy = true
         let key = queue.removeFirst()
         guard FogStore.shared.buckets[key]?.place == nil else {
@@ -89,7 +111,6 @@ final class PlaceBook: ObservableObject {
         geocoder.reverseGeocodeLocation(CLLocation(latitude: c.latitude, longitude: c.longitude)) { marks, _ in
             DispatchQueue.main.async {
                 guard let m = marks?.first else { done(nil); return }
-                let radius = (m.region as? CLCircularRegion)?.radius
                 let country = m.country ?? "Unknown"
                 let code = m.isoCountryCode ?? "??"
                 let city = m.locality ?? m.subAdministrativeArea ?? m.administrativeArea ?? country
@@ -99,7 +120,7 @@ final class PlaceBook: ObservableObject {
                                   stateCode: state,
                                   country: country,
                                   countryCode: code,
-                                  cityAreaKm2: radius.map { .pi * pow($0 / 1000, 2) })
+                                  cityAreaKm2: nil)
                 done(place)
             }
         }
@@ -110,8 +131,42 @@ final class PlaceBook: ObservableObject {
         places.append(p)
         let i = Int32(places.count - 1)
         lookup[key(p)] = i
+        areaQueue.append(Int(i))
         save()
         return i
+    }
+
+    /// Finds a city's real size by looking up its name (the region Apple returns for a city, not for one street).
+    /// Sizes that don't make sense are thrown out, so the map shows area instead of a wrong percentage.
+    private func lookUpCityArea(_ i: Int, done: @escaping () -> Void) {
+        guard i < places.count, places[i].city != places[i].country else { done(); return }
+        guard !geocoder.isGeocoding else {
+            areaQueue.insert(i, at: 0)
+            done()
+            return
+        }
+        let p = places[i]
+        let query = [p.city, p.state, p.country].filter { !$0.isEmpty }.joined(separator: ", ")
+        geocoder.geocodeAddressString(query) { marks, error in
+            DispatchQueue.main.async {
+                guard i < self.places.count else { done(); return }
+                if error != nil && marks == nil {
+                    // Network hiccup: try again later.
+                    self.areaQueue.append(i)
+                    done()
+                    return
+                }
+                var km2: Double?
+                if let m = marks?.first, let r = (m.region as? CLCircularRegion)?.radius, r >= 1500, r <= 90_000 {
+                    // Apple's circle wraps the whole city; the land inside the city limits is roughly 60% of it.
+                    km2 = .pi * pow(r / 1000, 2) * 0.6
+                }
+                self.places[i].cityAreaKm2 = km2
+                self.places[i].areaChecked = true
+                self.save()
+                done()
+            }
+        }
     }
 
     private func save() {
@@ -132,7 +187,10 @@ final class PlaceBook: ObservableObject {
         let name: String
         let km2: Double
         let totalKm2: Double?
-        var percent: Double? { totalKm2.map { $0 > 0 ? min(100, km2 / $0 * 100) : 0 } }
+        var percent: Double? {
+            guard let t = totalKm2, t > 0 else { return nil }
+            return min(100, km2 / t * 100)
+        }
     }
 
     struct Summary {

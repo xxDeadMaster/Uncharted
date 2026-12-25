@@ -25,15 +25,15 @@ struct FogMapView: UIViewRepresentable {
     var trail: String = "gold"
     var trailPoints: [CLLocationCoordinate2D] = []
     var course: Double = -1
+    var mapType: MapType = .standard
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
         map.delegate = context.coordinator
-        let config = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        config.pointOfInterestFilter = .excludingAll
-        map.preferredConfiguration = config
+        map.preferredConfiguration = Self.configuration(mapType)
+        context.coordinator.mapType = mapType
         map.showsCompass = false
         map.showsScale = false
         map.showsUserLocation = showsUser
@@ -56,6 +56,10 @@ struct FogMapView: UIViewRepresentable {
             map.overrideUserInterfaceStyle = style.lightMap ? .light : .dark
             c.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         }
+        if c.mapType != mapType {
+            c.mapType = mapType
+            map.preferredConfiguration = Self.configuration(mapType)
+        }
         c.marker = marker
         c.effect = effect
         c.updateUserView(on: map, course: course)
@@ -71,7 +75,23 @@ struct FogMapView: UIViewRepresentable {
         c.sync(treasures, on: map)
     }
 
+    static func configuration(_ type: MapType) -> MKMapConfiguration {
+        switch type {
+        case .satellite:
+            return MKImageryMapConfiguration(elevationStyle: .flat)
+        case .hybrid:
+            let c = MKHybridMapConfiguration(elevationStyle: .flat)
+            c.pointOfInterestFilter = .excludingAll
+            return c
+        case .standard:
+            let c = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            c.pointOfInterestFilter = .excludingAll
+            return c
+        }
+    }
+
     final class Coordinator: NSObject, MKMapViewDelegate {
+        var mapType: MapType = .standard
         var style: FogStyle?
         var renderer: FogRenderer?
         var recenter = 0

@@ -17,6 +17,7 @@ struct MapScreen: View {
     @State private var banner: GameStore.Celebration?
     @State private var lastCityRefresh = Date.distantPast
     @State private var showStyles = false
+    @AppStorage(SettingKey.mapType) private var mapTypeRaw = MapType.standard.rawValue
 
     private var style: FogStyle { FogStyle(rawValue: styleRaw) ?? .clouds }
 
@@ -27,7 +28,8 @@ struct MapScreen: View {
                        effect: explorer.equipped(.effect)?.value ?? "pulse",
                        trail: explorer.equipped(.trail)?.value ?? "gold",
                        trailPoints: trailPoints,
-                       course: tracker.location?.course ?? -1)
+                       course: tracker.location?.course ?? -1,
+                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard)
                 .ignoresSafeArea()
 
             // Soft dark fades so text stays readable over any map.
@@ -122,10 +124,31 @@ struct MapScreen: View {
             GlassGroup(spacing: 10) {
                 VStack(spacing: 10) {
                     roundButton("location", label: "Center on me") { recenter += 1 }
-                    roundButton("square.3.layers.3d", label: "Map design") { showStyles = true }
+                    mapTypeMenu
                 }
             }
         }
+    }
+
+    /// Standard, Satellite or Hybrid under the fog, like Apple Maps.
+    private var mapTypeMenu: some View {
+        Menu {
+            Picker("Map type", selection: $mapTypeRaw) {
+                ForEach(MapType.allCases) { t in
+                    Label(t.label, systemImage: t.symbol).tag(t.rawValue)
+                }
+            }
+            Divider()
+            Button { showStyles = true } label: { Label("Fog design…", systemImage: "cloud") }
+        } label: {
+            Image(systemName: (MapType(rawValue: mapTypeRaw) ?? .standard).symbol)
+                .font(.system(size: 17, weight: .light))
+                .foregroundStyle(Theme.text)
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
+                .glassCard(23, interactive: true)
+        }
+        .accessibilityLabel("Map type")
     }
 
     private func roundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
