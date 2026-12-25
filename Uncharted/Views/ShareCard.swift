@@ -27,8 +27,13 @@ enum ShareCardMaker {
     /// The map with your fog painted on top, as a picture.
     static func mapImage(center: CLLocationCoordinate2D, zoom: Zoom, style: FogStyle,
                          done: @escaping (UIImage?) -> Void) {
+        mapImage(center: center, widthMeters: zoom.meters, size: size, scale: 3, style: style, done: done)
+    }
+
+    static func mapImage(center: CLLocationCoordinate2D, widthMeters: Double, size: CGSize, scale: CGFloat, style: FogStyle,
+                         done: @escaping (UIImage?) -> Void) {
         let ppm = MKMapPointsPerMeterAtLatitude(center.latitude)
-        let w = zoom.meters * ppm
+        let w = widthMeters * ppm
         let h = w * Double(size.height / size.width)
         let c = MKMapPoint(center)
         let rect = MKMapRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)
@@ -36,7 +41,7 @@ enum ShareCardMaker {
         let options = MKMapSnapshotter.Options()
         options.mapRect = rect
         options.size = size
-        options.scale = 3
+        options.scale = scale
         options.traitCollection = UITraitCollection(userInterfaceStyle: style.lightMap ? .light : .dark)
         let config = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         config.pointOfInterestFilter = .excludingAll
@@ -51,7 +56,7 @@ enum ShareCardMaker {
             }()
             let renderer = FogRenderer(overlay: FogOverlay(), style: style, hiddenHome: home)
             let format = UIGraphicsImageRendererFormat()
-            format.scale = 3
+            format.scale = scale
             let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
                 snap.image.draw(at: .zero)
                 let cg = ctx.cgContext

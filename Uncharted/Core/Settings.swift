@@ -16,6 +16,7 @@ enum SettingKey {
     static let liveActivity = "liveActivity"
     static let mapType = "mapType"
     static let showZones = "showZones"
+    static let weatherEvents = "weatherEvents"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -30,6 +31,7 @@ enum SettingKey {
             weeklyRecap: true,
             liveActivity: true,
             mapType: MapType.standard.rawValue,
+            weatherEvents: true,
             units: Locale.current.measurementSystem == .metric ? "metric" : "imperial"
         ])
     }

@@ -18,11 +18,35 @@ enum SharedData {
             snap.streak = game.streak
             snap.shards = Explorer.shared.state.shards
             snap.level = game.level
-            if let p = PlaceBook.shared.current { snap.place = p.city }
+            if let p = PlaceBook.shared.current {
+                snap.place = p.city
+                if let pct = PlaceBook.shared.summary().cities.first(where: { $0.name == p.city })?.percent {
+                    snap.percent = Units.percent(pct)
+                }
+            }
             snap.updated = Date()
             snap.save()
             WidgetCenter.shared.reloadAllTimelines()
         }
         if Thread.isMainThread { work() } else { DispatchQueue.main.async(execute: work) }
+        publishMap(force: force)
+    }
+
+    private static var lastMap = Date.distantPast
+
+    /// Draws your fog map around where you are, for the Home Screen map widget (every 20 minutes at most).
+    static func publishMap(force: Bool = false) {
+        DispatchQueue.main.async {
+            guard force || Date().timeIntervalSince(lastMap) > 1200,
+                  let url = WidgetSnapshot.mapURL,
+                  let center = Tracker.shared.location?.coordinate else { return }
+            lastMap = Date()
+            let style = FogStyle.shown(UserDefaults.standard.string(forKey: SettingKey.fogStyle) ?? "")
+            ShareCardMaker.mapImage(center: center, widthMeters: 2600, size: CGSize(width: 360, height: 170), scale: 2, style: style) { img in
+                guard let data = img?.pngData() else { return }
+                try? data.write(to: url, options: .atomic)
+                WidgetCenter.shared.reloadTimelines(ofKind: "UnchartedMap")
+            }
+        }
     }
 }

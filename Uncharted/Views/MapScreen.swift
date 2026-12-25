@@ -10,8 +10,14 @@ struct MapScreen: View {
     @ObservedObject private var explorer = Explorer.shared
     @ObservedObject private var trips = TripStore.shared
     @ObservedObject private var zones = ZoneBook.shared
+    @ObservedObject private var weather = WeatherWatch.shared
     @State private var showZones = false
     @AppStorage(SettingKey.showZones) private var showAllZones = false
+    // Time machine
+    @State private var timeMachine = false
+    @State private var tmDay = 0.0
+    @State private var tmFirst = 0
+    @State private var playing = false
     @AppStorage(SettingKey.fogStyle) private var styleRaw = FogStyle.clouds.rawValue
     @State private var recenter = 0
     @State private var place = "Uncharted"
@@ -26,7 +32,8 @@ struct MapScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            FogMapView(style: style, treasures: hunter.nearby, recenter: recenter,
+            FogMapView(style: style, treasures: timeMachine ? [] : hunter.nearby,
+                       cutoffDay: timeMachine ? Int(tmDay) : nil, recenter: recenter,
                        marker: explorer.equipped(.marker),
                        effect: explorer.equipped(.effect)?.value ?? "pulse",
                        trail: trailStyle,
@@ -37,8 +44,14 @@ struct MapScreen: View {
                        allZones: showAllZones ? zones.zones : [])
                 .ignoresSafeArea()
 
-            if style == .snow {
+            if style == .snow || weather.condition == .snow {
                 Snowfall().ignoresSafeArea()
+            }
+            if weather.condition == .rain || weather.condition == .storm {
+                Rainfall(storm: weather.condition == .storm).ignoresSafeArea()
+            }
+            if weather.condition == .fog {
+                Mist().ignoresSafeArea()
             }
 
             // Soft dark fades so text stays readable over any map.
@@ -51,13 +64,15 @@ struct MapScreen: View {
             .allowsHitTesting(false)
 
             VStack(spacing: 14) {
-                header
-                if let banner {
+                if timeMachine { tmHeader } else { header }
+                if let banner, !timeMachine {
                     CelebrationBanner(c: banner)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 Spacer()
-                if !tracker.hasAny {
+                if timeMachine {
+                    tmPanel
+                } else if !tracker.hasAny {
                     permissionCard
                 } else if AppExpiry.endingSoon {
                     expiryCard
@@ -149,6 +164,16 @@ struct MapScreen: View {
                     .padding(.top, 4)
                     .accessibilityLabel("Zone \(z.name), \(Int(z.fraction * 100)) percent uncovered. Show zones")
                 }
+                if let w = weather.condition, weather.bonusActive {
+                    HStack(spacing: 6) {
+                        Image(systemName: w.symbol).font(.system(size: 11, weight: .light)).foregroundStyle(w.tint)
+                        Text("\(w.name) event · 2× Shards").font(.system(size: 12)).foregroundStyle(Theme.text)
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .glassCard(14, tint: w.tint.opacity(0.18))
+                    .padding(.top, 4)
+                    .accessibilityElement(children: .combine)
+                }
                 if let e = SeasonEvent.current {
                     HStack(spacing: 6) {
                         Image(systemName: e.symbol).font(.system(size: 11, weight: .light)).foregroundStyle(Theme.teal)
@@ -167,8 +192,81 @@ struct MapScreen: View {
                 VStack(spacing: 10) {
                     roundButton("location", label: "Center on me") { recenter += 1 }
                     mapTypeMenu
+                    roundButton("clock.arrow.circlepath", label: "Time machine") { openTimeMachine() }
                 }
             }
+        }
+    }
+
+    // MARK: Time machine
+
+    private var today: Int { Geo.dayNumber() }
+
+    private func openTimeMachine() {
+        let first = FogStore.shared.days().min() ?? today
+        tmFirst = min(first, today - 1)
+        tmDay = Double(today)
+        withAnimation(.easeInOut(duration: 0.3)) { timeMachine = true }
+    }
+
+    private func closeTimeMachine() {
+        playing = false
+        withAnimation(.easeInOut(duration: 0.3)) { timeMachine = false }
+    }
+
+    private func areaBy(_ day: Int) -> Double {
+        game.state.dayKm2.filter { $0.key <= day }.values.reduce(0, +)
+    }
+
+    private var tmHeader: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Caps(text: "Time machine", color: Theme.teal)
+                Text(Geo.date(ofDay: Int(tmDay)).formatted(.dateTime.month(.abbreviated).day().year()))
+                    .font(Theme.number(40)).tracking(-1.2).foregroundStyle(Theme.text)
+                    .contentTransition(.numericText())
+                Text("\(Units.area(areaBy(Int(tmDay)))) uncovered by then · \(Units.area(areaBy(today))) now")
+                    .font(.system(size: 12)).foregroundStyle(Theme.dim)
+            }
+            Spacer()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var tmPanel: some View {
+        VStack(spacing: 12) {
+            Slider(value: $tmDay, in: Double(tmFirst)...Double(today), step: 1) {
+                Text("Date")
+            }
+            .tint(Theme.accent)
+            .onChange(of: tmDay) { _, _ in if !playing { UISelectionFeedbackGenerator().selectionChanged() } }
+            HStack {
+                Text("First day · \(Geo.date(ofDay: tmFirst).formatted(.dateTime.month(.abbreviated).day()))")
+                Spacer()
+                Text("Today")
+            }
+            .font(.system(size: 11)).foregroundStyle(Theme.dim)
+            HStack(spacing: 10) {
+                GoldButton(title: playing ? "Pause" : "Play", symbol: playing ? "pause.fill" : "play.fill") { togglePlay() }
+                LineButton(title: "Back to now") { closeTimeMachine() }
+            }
+        }
+        .padding(16)
+        .glassCard(24)
+    }
+
+    private func togglePlay() {
+        if playing { playing = false; return }
+        if tmDay >= Double(today) { tmDay = Double(tmFirst) }
+        playing = true
+        let span = max(1.0, Double(today - tmFirst))
+        let step = max(1.0, (span / 120).rounded())          // about 5 seconds for the whole history
+        Task { @MainActor in
+            while playing && tmDay < Double(today) {
+                try? await Task.sleep(nanoseconds: 40_000_000)
+                tmDay = min(Double(today), tmDay + step)
+            }
+            playing = false
         }
     }
 

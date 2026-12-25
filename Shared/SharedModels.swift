@@ -23,6 +23,11 @@ struct WidgetSnapshot: Codable {
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: d)
     }
 
+    /// The picture of your fog map for the map widget, in the shared folder.
+    static var mapURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appendingPathComponent("widget-map.png")
+    }
+
     func save() {
         guard let d = try? JSONEncoder().encode(self) else { return }
         UserDefaults(suiteName: WidgetSnapshot.group)?.set(d, forKey: WidgetSnapshot.key)

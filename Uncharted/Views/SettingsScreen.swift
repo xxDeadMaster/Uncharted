@@ -13,6 +13,7 @@ struct SettingsScreen: View {
     @AppStorage(SettingKey.dailyGoal) private var goal = DailyGoal.regular.km2
     @AppStorage(SettingKey.weeklyRecap) private var weeklyRecap = true
     @AppStorage(SettingKey.liveActivity) private var liveActivity = true
+    @AppStorage(SettingKey.weatherEvents) private var weatherEvents = true
     @ObservedObject private var explorer = Explorer.shared
     @State private var importing = false
     @State private var importProgress: Double?
@@ -56,8 +57,11 @@ struct SettingsScreen: View {
                     .onChange(of: weeklyRecap) { _, _ in Recap.schedule() }
                 Toggle(isOn: $liveActivity) { label("Live trip on Lock Screen", "Distance and new ground in the Dynamic Island while you explore") }
                     .onChange(of: liveActivity) { _, on in if on { LiveTrip.shared.sync(force: true) } else { LiveTrip.shared.end() } }
+                Toggle(isOn: $weatherEvents) { label("Weather events", "2× Shards when it rains, snows or gets foggy where you are") }
             } header: {
                 Text("Goals & updates")
+            } footer: {
+                Text("Weather comes from Open-Meteo. Only a rough location (about 1 km) is sent to check it.")
             }
             .listRowBackground(Theme.surface)
 
@@ -131,7 +135,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.5.1")
+                Text("Uncharted 1.6")
             }
             .listRowBackground(Theme.surface)
         }
@@ -167,6 +171,7 @@ struct SettingsScreen: View {
                 Explorer.shared.reset()
                 ZoneBook.shared.reset()
                 QuestBook.shared.reset()
+                CollectionBook.shared.reset()
             }
         }
     }

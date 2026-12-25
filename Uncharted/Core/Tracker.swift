@@ -147,6 +147,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         trips(loc, moved: moved, newKm2: result.newKm2)
         ZoneBook.shared.update(at: loc.coordinate, revealed: !result.isEmpty)
 
+        WeatherWatch.shared.refresh(at: loc)
         if lastPlaceLookup == nil || lastPlaceLookup!.distance(from: loc) > 2000 {
             lastPlaceLookup = loc
             PlaceBook.shared.updateCurrent(loc.coordinate)
@@ -157,6 +158,8 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
                 TreasureHunter.shared.refresh(around: loc.coordinate)
             }
             TreasureHunter.shared.collect(at: loc.coordinate, mode: mode)
+            if let city = PlaceBook.shared.current?.city { CollectionBook.shared.prepare(city: city, at: loc.coordinate) }
+            CollectionBook.shared.check(at: loc.coordinate, mode: mode)
         }
         last = loc
     }

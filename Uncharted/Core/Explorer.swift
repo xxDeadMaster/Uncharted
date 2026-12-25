@@ -184,7 +184,7 @@ final class Explorer: ObservableObject {
 
     @discardableResult
     private func add(_ n: Int) -> Int {
-        let amount = doubleActive ? n * 2 : n
+        let amount = (doubleActive || WeatherWatch.shared.bonusActive) ? n * 2 : n
         let apply = {
             self.state.shards += amount
             self.state.earned += amount

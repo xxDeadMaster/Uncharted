@@ -46,7 +46,7 @@ struct RootView: View {
 
     private let tabs: [(symbol: String, label: String)] = [
         ("map", "Map"), ("point.topleft.down.to.point.bottomright.curvepath", "Trips"),
-        ("bag", "Shop"), ("person.crop.circle", "Profile")
+        ("binoculars", "Found"), ("bag", "Shop"), ("person.crop.circle", "Profile")
     ]
 
     var body: some View {
@@ -66,8 +66,9 @@ struct RootView: View {
             TabView(selection: $tab) {
                 Tab("Map", systemImage: "map", value: 0) { MapScreen() }
                 Tab("Trips", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: 1) { TripsScreen() }
-                Tab("Shop", systemImage: "bag", value: 2) { ShopScreen() }
-                Tab("Profile", systemImage: "person.crop.circle", value: 3) { ProfileScreen() }
+                Tab("Found", systemImage: "binoculars", value: 2) { FoundScreen() }
+                Tab("Shop", systemImage: "bag", value: 3) { ShopScreen() }
+                Tab("Profile", systemImage: "person.crop.circle", value: 4) { ProfileScreen() }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .tabViewBottomAccessory {
@@ -81,8 +82,9 @@ struct RootView: View {
                 ZStack {
                     MapScreen().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
                     TripsScreen().opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
-                    ShopScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
-                    ProfileScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
+                    FoundScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
+                    ShopScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
+                    ProfileScreen().opacity(tab == 4 ? 1 : 0).allowsHitTesting(tab == 4).accessibilityHidden(tab != 4)
                 }
                 .animation(.easeInOut(duration: 0.2), value: tab)
                 FloatingTabBar(selection: $tab, items: tabs)

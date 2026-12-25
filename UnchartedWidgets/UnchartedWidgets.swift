@@ -17,6 +17,7 @@ private enum W {
 struct UnchartedWidgets: WidgetBundle {
     var body: some Widget {
         TodayWidget()
+        MapWidget()
         TripLiveActivity()
     }
 }
@@ -260,6 +261,83 @@ struct TrailingIconLabel: LabelStyle {
         HStack(spacing: 4) {
             configuration.title.monospacedDigit()
             configuration.icon.foregroundStyle(W.gold)
+        }
+    }
+}
+
+// MARK: - Home Screen map widget
+
+struct MapEntry: TimelineEntry {
+    let date: Date
+    let snap: WidgetSnapshot?
+    let map: UIImage?
+}
+
+struct MapProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MapEntry { MapEntry(date: Date(), snap: nil, map: nil) }
+    func getSnapshot(in context: Context, completion: @escaping (MapEntry) -> Void) { completion(load()) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MapEntry>) -> Void) {
+        completion(Timeline(entries: [load()], policy: .after(Date().addingTimeInterval(1800))))
+    }
+    private func load() -> MapEntry {
+        let img = WidgetSnapshot.mapURL.flatMap { try? Data(contentsOf: $0) }.flatMap { UIImage(data: $0) }
+        return MapEntry(date: Date(), snap: WidgetSnapshot.load(), map: img)
+    }
+}
+
+struct MapWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "UnchartedMap", provider: MapProvider()) { entry in
+            MapWidgetView(entry: entry)
+                .containerBackground(for: .widget) {
+                    ZStack {
+                        W.ground
+                        if let m = entry.map { Image(uiImage: m).resizable().scaledToFill() }
+                    }
+                }
+        }
+        .configurationDisplayName("Fog map")
+        .description("A live picture of your fog around where you are.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
+struct MapWidgetView: View {
+    let entry: MapEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        if entry.map == nil {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: "map").font(.system(size: 22, weight: .light)).foregroundStyle(W.accent)
+                Spacer(minLength: 0)
+                Text("Open Uncharted").font(.system(size: 14)).foregroundStyle(W.text)
+                Text("to draw your fog map").font(.system(size: 11)).foregroundStyle(W.dim)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(16)
+        } else {
+            let s = entry.snap
+            ZStack(alignment: .bottomLeading) {
+                LinearGradient(colors: family == .systemMedium ? [W.ground.opacity(0.9), .clear] : [.clear, W.ground.opacity(0.85)],
+                               startPoint: family == .systemMedium ? .leading : .top,
+                               endPoint: family == .systemMedium ? .trailing : .bottom)
+                VStack(alignment: .leading, spacing: 2) {
+                    if family == .systemMedium { Spacer(minLength: 0) }
+                    Text((s?.place.isEmpty == false ? s!.place : "Uncharted").uppercased())
+                        .font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Color(red: 0.85, green: 0.84, blue: 0.81)).lineLimit(1)
+                    Text(s?.percent.isEmpty == false ? s!.percent : "+\(s?.today ?? "0") \(s?.todayUnit ?? "")")
+                        .font(.system(size: family == .systemMedium ? 30 : 22, weight: .light)).foregroundStyle(W.text)
+                    if family == .systemMedium, let s {
+                        Spacer(minLength: 6)
+                        Text("+\(s.today) \(s.todayUnit) today").font(.system(size: 12)).foregroundStyle(W.teal)
+                        Text("\(s.streak)-day streak").font(.system(size: 12)).foregroundStyle(Color(red: 1, green: 0.49, blue: 0.7))
+                        Text("◆ \(s.shards.formatted())").font(.system(size: 12)).foregroundStyle(W.gold)
+                    }
+                }
+                .padding(14)
+            }
         }
     }
 }

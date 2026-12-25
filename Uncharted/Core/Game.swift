@@ -76,6 +76,17 @@ final class GameStore: ObservableObject {
         scheduleSave()
     }
 
+    /// XP from things outside the fog (collections), with the usual level-up payout.
+    func addXP(_ n: Int) {
+        let before = level
+        state.xp += n
+        if level > before {
+            let got = Explorer.shared.award(100 * level)
+            celebrate(Celebration(title: "Level \(level)!", detail: "You're now a \(title(for: level)) · +\(got) Shards", symbol: "star.fill"))
+        }
+        scheduleSave()
+    }
+
     func tripFinished() {
         state.trips += 1
         scheduleSave()

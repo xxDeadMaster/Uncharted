@@ -336,7 +336,7 @@ struct FloatingTabBar: View {
             }
         }
         .padding(.horizontal, 10)
-        .frame(width: 280, height: 62)
+        .frame(width: 330, height: 62)
         .glassCard(31, opacity: 0.72)
         .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
     }
