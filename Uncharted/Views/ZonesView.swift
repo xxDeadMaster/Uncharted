@@ -1,4 +1,5 @@
 import SwiftUI
+import MapKit
 
 /// Your zones: the one you're in, the medal ladder, and every zone you've touched.
 struct ZonesView: View {
@@ -25,6 +26,7 @@ struct ZonesView: View {
                 }
                 .padding(.top, 12)
 
+                if !book.zones.isEmpty { zoneMap }
                 if let z = book.current { currentCard(z) }
 
                 Text("Every half-mile square of the map is a zone, named after its neighborhood. Uncover 10% for Bronze, 25% for Silver and 50% to conquer it. Walking every street gets you there.")
@@ -49,6 +51,38 @@ struct ZonesView: View {
         .background(AmbientBackground())
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear { book.refreshAll() }
+    }
+
+    /// Every zone you've touched, colored by medal.
+    private var zoneMap: some View {
+        Map(initialPosition: .automatic) {
+            ForEach(book.zones) { z in
+                let c = z.tier == .none ? Theme.accent : z.tier.color
+                MapPolygon(coordinates: z.corners)
+                    .foregroundStyle(c.opacity(z.tier == .none ? 0.12 : 0.35))
+                    .stroke(c, lineWidth: z.id == book.current?.id ? 2.5 : 1)
+            }
+            UserAnnotation()
+        }
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .environment(\.colorScheme, .dark)
+        .frame(height: 260)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+        .overlay(alignment: .bottomLeading) {
+            HStack(spacing: 10) {
+                ForEach(ZoneTier.ladder, id: \.rawValue) { t in
+                    HStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 2).fill(t.color).frame(width: 10, height: 10)
+                        Text(t.name).font(.system(size: 11)).foregroundStyle(Theme.text)
+                    }
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .glassCard(12)
+            .padding(10)
+        }
+        .accessibilityLabel("Map of your zones")
     }
 
     private func currentCard(_ z: Zone) -> some View {

@@ -11,6 +11,7 @@ struct MapScreen: View {
     @ObservedObject private var trips = TripStore.shared
     @ObservedObject private var zones = ZoneBook.shared
     @State private var showZones = false
+    @AppStorage(SettingKey.showZones) private var showAllZones = false
     @AppStorage(SettingKey.fogStyle) private var styleRaw = FogStyle.clouds.rawValue
     @State private var recenter = 0
     @State private var place = "Uncharted"
@@ -21,7 +22,7 @@ struct MapScreen: View {
     @State private var showStyles = false
     @AppStorage(SettingKey.mapType) private var mapTypeRaw = MapType.standard.rawValue
 
-    private var style: FogStyle { FogStyle(rawValue: styleRaw) ?? .clouds }
+    private var style: FogStyle { FogStyle.shown(styleRaw) }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -32,7 +33,8 @@ struct MapScreen: View {
                        trailPoints: trailPoints,
                        course: tracker.location?.course ?? -1,
                        mapType: MapType(rawValue: mapTypeRaw) ?? .standard,
-                       zone: zones.current?.rect)
+                       zone: zones.current?.rect,
+                       allZones: showAllZones ? zones.zones : [])
                 .ignoresSafeArea()
 
             // Soft dark fades so text stays readable over any map.
@@ -143,6 +145,16 @@ struct MapScreen: View {
                     .padding(.top, 4)
                     .accessibilityLabel("Zone \(z.name), \(Int(z.fraction * 100)) percent uncovered. Show zones")
                 }
+                if let e = SeasonEvent.current {
+                    HStack(spacing: 6) {
+                        Image(systemName: e.symbol).font(.system(size: 11, weight: .light)).foregroundStyle(Theme.teal)
+                        Text("\(e.name) event · until \(e.endText)").font(.system(size: 12)).foregroundStyle(Theme.text)
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .glassCard(14)
+                    .padding(.top, 4)
+                    .accessibilityElement(children: .combine)
+                }
             }
             .foregroundStyle(Theme.text)
             .accessibilityElement(children: .combine)
@@ -165,7 +177,12 @@ struct MapScreen: View {
                 }
             }
             Divider()
-            Button { showStyles = true } label: { Label("Fog design…", systemImage: "cloud") }
+            Toggle(isOn: $showAllZones) { Label("Show my zones", systemImage: "square.grid.3x3") }
+            if let e = SeasonEvent.current {
+                Label("\(e.name) event until \(e.endText)", systemImage: e.symbol)
+            } else {
+                Button { showStyles = true } label: { Label("Fog design…", systemImage: "cloud") }
+            }
         } label: {
             Image(systemName: (MapType(rawValue: mapTypeRaw) ?? .standard).symbol)
                 .font(.system(size: 17, weight: .light))

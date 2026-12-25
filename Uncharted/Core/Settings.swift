@@ -15,6 +15,7 @@ enum SettingKey {
     static let weeklyRecap = "weeklyRecap"
     static let liveActivity = "liveActivity"
     static let mapType = "mapType"
+    static let showZones = "showZones"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -36,7 +37,7 @@ enum SettingKey {
 
 /// Map designs. The first three are the free starters; the rest are sold in the Shop.
 enum FogStyle: String, CaseIterable, Identifiable {
-    case clouds, treasure, scanner, snow, ink, ocean, ember, aurora, neon, gilded
+    case clouds, treasure, scanner, snow, ink, ocean, ember, aurora, neon, gilded, haunted, blossom
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -50,11 +51,13 @@ enum FogStyle: String, CaseIterable, Identifiable {
         case .aurora: return "Aurora"
         case .neon: return "Neon city"
         case .gilded: return "Gold leaf"
+        case .haunted: return "Haunted"
+        case .blossom: return "Blossom"
         }
     }
     static let starters: [FogStyle] = [.clouds, .treasure, .scanner]
     /// Light map tiles under pale fog, dark tiles under dark fog.
-    var lightMap: Bool { self == .treasure || self == .snow || self == .ink }
+    var lightMap: Bool { self == .treasure || self == .snow || self == .ink || self == .blossom }
     /// Two colors for previews.
     var swatch: [Color] {
         switch self {
@@ -68,6 +71,8 @@ enum FogStyle: String, CaseIterable, Identifiable {
         case .aurora: return [Color(red: 0.20, green: 0.80, blue: 0.68), Color(red: 0.30, green: 0.12, blue: 0.50)]
         case .neon: return [Color(red: 0.95, green: 0.20, blue: 0.70), Color(red: 0.04, green: 0.03, blue: 0.08)]
         case .gilded: return [Color(red: 0.98, green: 0.86, blue: 0.55), Color(red: 0.55, green: 0.38, blue: 0.12)]
+        case .haunted: return [Color(red: 0.32, green: 0.14, blue: 0.42), Color(red: 0.06, green: 0.03, blue: 0.09)]
+        case .blossom: return [Color(red: 1.0, green: 0.90, blue: 0.94), Color(red: 0.95, green: 0.62, blue: 0.74)]
         }
     }
 }

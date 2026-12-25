@@ -193,7 +193,7 @@ struct ShareCardSheet: View {
     private func make() {
         guard let center = Tracker.shared.location?.coordinate ?? lastTripPoint else { failed = true; return }
         withAnimation { card = nil }
-        let style = FogStyle(rawValue: styleRaw) ?? .clouds
+        let style = FogStyle.shown(styleRaw)
         let chosen = zoom
         ShareCardMaker.mapImage(center: center, zoom: chosen, style: style) { map in
             Task { @MainActor in finish(map, chosen) }

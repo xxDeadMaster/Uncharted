@@ -252,7 +252,7 @@ struct ReplayView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            FogMapView(style: FogStyle(rawValue: styleRaw) ?? .clouds, showsUser: false, cutoffDay: day,
+            FogMapView(style: FogStyle.shown(styleRaw), showsUser: false, cutoffDay: day,
                        hiddenHome: home, initialRegion: startRegion)
                 .ignoresSafeArea()
             VStack(spacing: 12) {

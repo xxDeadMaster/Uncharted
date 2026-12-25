@@ -54,6 +54,11 @@ struct Zone: Identifiable, Equatable {
     var fraction: Double
     var tier: ZoneTier { ZoneTier.of(fraction) }
     var rect: MKMapRect { Geo.rect(z: ZoneBook.z, x: x, y: y) }
+    var corners: [CLLocationCoordinate2D] {
+        let r = rect
+        return [MKMapPoint(x: r.minX, y: r.minY), MKMapPoint(x: r.maxX, y: r.minY),
+                MKMapPoint(x: r.maxX, y: r.maxY), MKMapPoint(x: r.minX, y: r.maxY)].map(\.coordinate)
+    }
 }
 
 final class ZoneBook: ObservableObject {
@@ -111,6 +116,7 @@ final class ZoneBook: ObservableObject {
                 detail: "\(Int(tier.threshold * 100))% uncovered · +\(paid) Shards",
                 symbol: tier == .gold ? "flag.fill" : "medal.fill"))
             GameStore.shared.checkBadges(force: true)
+            QuestBook.shared.check(force: true)
         }
         if f > 0 || records[id] != nil { records[id] = r }
         current = Zone(id: id, x: cell.x, y: cell.y, name: r.name ?? "Unnamed zone", fraction: f)

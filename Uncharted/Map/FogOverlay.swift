@@ -210,6 +210,11 @@ enum FogTextures {
     static let gilded: CGImage? = make(frequency: 6, colors: (CIColor(red: 1.0, green: 0.90, blue: 0.62, alpha: 0.85),
                                                               CIColor(red: 0.58, green: 0.40, blue: 0.13, alpha: 0.7)))
 
+    static let haunted: CGImage? = make(frequency: 4, colors: (CIColor(red: 0.42, green: 0.20, blue: 0.55, alpha: 0.6),
+                                                               CIColor(red: 0.05, green: 0.02, blue: 0.08, alpha: 0.55)))
+    static let blossom: CGImage? = make(frequency: 6, colors: (CIColor(red: 1.0, green: 0.93, blue: 0.96, alpha: 0.9),
+                                                               CIColor(red: 0.95, green: 0.62, blue: 0.75, alpha: 0.55)))
+
     /// Blurred random noise, wrapped so the edges match, coloured between two tones.
     private static func make(frequency: Double, colors: (CIColor, CIColor)) -> CGImage? {
         let size = 256.0
@@ -269,6 +274,10 @@ extension FogStyle {
             return FogLook(base: c(0.03, 0.025, 0.06), grid: c(0.95, 0.20, 0.70, 0.18), gridStep: 30, hole: .clean, rim: c(0.25, 0.90, 1.0, 0.55))
         case .gilded:
             return FogLook(base: c(0.80, 0.62, 0.28), texture: FogTextures.gilded, tile: 300, hole: .ragged, rim: c(0.35, 0.22, 0.05, 0.7))
+        case .haunted:
+            return FogLook(base: c(0.08, 0.04, 0.11), texture: FogTextures.haunted, tile: 440, hole: .clean, rim: c(1.0, 0.55, 0.10, 0.55))
+        case .blossom:
+            return FogLook(base: c(0.98, 0.86, 0.90), texture: FogTextures.blossom, tile: 320, hole: .soft, rim: c(0.95, 0.45, 0.62, 0.12))
         }
     }
 }

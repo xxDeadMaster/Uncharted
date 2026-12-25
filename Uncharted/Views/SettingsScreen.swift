@@ -35,7 +35,13 @@ struct SettingsScreen: View {
             } header: {
                 Text("Map design")
             } footer: {
-                Text("More map designs are in the Shop.")
+                if let e = SeasonEvent.current {
+                    Text("The \(e.name) event covers everyone's map until \(e.endText). Your pick comes back after that.")
+                } else if let n = SeasonEvent.next {
+                    Text("More map designs are in the Shop. Next event: \(n.name), from \(Calendar.current.monthSymbols[n.start.month - 1]) \(n.start.day).")
+                } else {
+                    Text("More map designs are in the Shop.")
+                }
             }
 
             Section {
@@ -125,7 +131,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.4")
+                Text("Uncharted 1.5")
             }
             .listRowBackground(Theme.surface)
         }
@@ -160,6 +166,7 @@ struct SettingsScreen: View {
                 PlaceBook.shared.reset()
                 Explorer.shared.reset()
                 ZoneBook.shared.reset()
+                QuestBook.shared.reset()
             }
         }
     }

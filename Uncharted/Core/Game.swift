@@ -62,6 +62,7 @@ final class GameStore: ObservableObject {
         checkBadges()
         Recap.scheduleSoon()
         SharedData.publish()
+        QuestBook.shared.check()
         scheduleSave()
     }
 
@@ -94,6 +95,7 @@ final class GameStore: ObservableObject {
         }
         let got = Explorer.shared.award(t.kind.shards)
         celebrate(Celebration(title: "\(t.title) found!", detail: "+\(t.xp) XP · +\(got) Shards", symbol: t.kind.symbol))
+        QuestBook.shared.check(force: true)
         checkBadges(force: true)
         scheduleSave()
     }

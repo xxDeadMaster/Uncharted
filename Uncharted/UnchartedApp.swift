@@ -30,6 +30,7 @@ struct UnchartedApp: App {
                 Tracker.shared.start()
                 PlaceBook.shared.enqueueMissing()
                 Explorer.shared.applyFreezes()
+                QuestBook.shared.check(force: true)
                 Recap.schedule()
                 LiveTrip.shared.sync(force: true)
                 SharedData.publish(force: true)

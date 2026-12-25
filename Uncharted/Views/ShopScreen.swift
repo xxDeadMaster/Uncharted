@@ -244,6 +244,10 @@ struct ItemSheet: View {
                 Caps(text: item.kind.single)
                 Text(item.name).font(.system(size: 26, weight: .light)).foregroundStyle(Theme.text)
                 Text(item.detail).font(.system(size: 14)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
+                if item.kind == .map, let e = SeasonEvent.current {
+                    Text("Shows after the \(e.name) event ends on \(e.endText).")
+                        .font(.system(size: 12)).foregroundStyle(Theme.teal).multilineTextAlignment(.center)
+                }
             }
             Spacer(minLength: 0)
             action(status)

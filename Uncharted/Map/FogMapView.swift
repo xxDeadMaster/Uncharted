@@ -28,6 +28,8 @@ struct FogMapView: UIViewRepresentable {
     var mapType: MapType = .standard
     /// The zone you're in, outlined.
     var zone: MKMapRect? = nil
+    /// Every zone you've touched, colored by medal (when "Show my zones" is on).
+    var allZones: [Zone] = []
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -67,6 +69,7 @@ struct FogMapView: UIViewRepresentable {
         c.updateUserView(on: map, course: course)
         c.syncTrail(trailPoints, style: trail, on: map)
         c.syncZone(zone, on: map)
+        c.syncAllZones(allZones, on: map)
         if c.renderer?.cutoffDay != cutoffDay {
             c.renderer?.cutoffDay = cutoffDay
             c.renderer?.setNeedsDisplay()
@@ -134,6 +137,23 @@ struct FogMapView: UIViewRepresentable {
             map.addOverlay(line, level: .aboveLabels)
         }
 
+        private var zoneShapes: [MKPolygon] = []
+        private var zonesKey = ""
+
+        func syncAllZones(_ zones: [Zone], on map: MKMapView) {
+            let key = zones.map { "\($0.id):\($0.tier.rawValue)" }.joined(separator: ",")
+            guard key != zonesKey else { return }
+            zonesKey = key
+            map.removeOverlays(zoneShapes)
+            zoneShapes = zones.map { z in
+                var pts = z.corners.map { MKMapPoint($0) }
+                let shape = MKPolygon(points: &pts, count: pts.count)
+                shape.title = "tier-\(z.tier.rawValue)"
+                return shape
+            }
+            map.addOverlays(zoneShapes, level: .aboveLabels)
+        }
+
         private var zoneShape: MKPolygon?
         private var zoneRect: MKMapRect?
 
@@ -193,6 +213,15 @@ struct FogMapView: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let r = renderer, overlay === self.overlay { return r }
             if let line = overlay as? MKPolyline { return TrailStyle.renderer(for: line, style: trailStyle) }
+            if let zone = overlay as? MKPolygon, let t = zone.title, t.hasPrefix("tier-") {
+                let tier = ZoneTier(rawValue: Int(t.dropFirst(5)) ?? 0) ?? .none
+                let color = UIColor(tier == .none ? Theme.accent : tier.color)
+                let r = MKPolygonRenderer(polygon: zone)
+                r.strokeColor = color.withAlphaComponent(0.8)
+                r.fillColor = color.withAlphaComponent(tier == .none ? 0.08 : 0.22)
+                r.lineWidth = 1
+                return r
+            }
             if let zone = overlay as? MKPolygon {
                 let r = MKPolygonRenderer(polygon: zone)
                 r.strokeColor = TreasureIcon.accent.withAlphaComponent(0.75)

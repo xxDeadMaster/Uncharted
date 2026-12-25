@@ -31,6 +31,7 @@ struct ProfileScreen: View {
                     .padding(.top, 8)
                     identity
                     statsRow
+                    QuestsCard()
                     SectionLabel(text: "Equipped", trailing: "Tap to change")
                     equippedList
                     GoldButton(title: "Share my map", symbol: "square.and.arrow.up") { sharing = true }

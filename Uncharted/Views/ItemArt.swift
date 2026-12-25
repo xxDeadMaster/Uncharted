@@ -45,6 +45,8 @@ struct MapSwatch: View {
         case .ember: return FogTextures.ember
         case .aurora: return FogTextures.aurora
         case .gilded: return FogTextures.gilded
+        case .haunted: return FogTextures.haunted
+        case .blossom: return FogTextures.blossom
         case .scanner, .neon: return nil
         }
     }
@@ -53,7 +55,7 @@ struct MapSwatch: View {
         switch style {
         case .scanner: return Theme.accent.opacity(0.6)
         case .neon: return Color(red: 0.3, green: 0.9, blue: 1)
-        case .ember: return Color(red: 1, green: 0.45, blue: 0.12)
+        case .ember, .haunted: return Color(red: 1, green: 0.45, blue: 0.12)
         default: return nil
         }
     }
