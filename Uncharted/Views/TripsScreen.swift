@@ -69,7 +69,7 @@ struct TripsScreen: View {
                     .font(.system(size: 15, weight: .regular))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
-                    .background(Theme.gold, in: Circle())
+                    .background(Theme.accent, in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Replay your map").font(.system(size: 16)).foregroundStyle(Theme.text)
                     Text("Watch the fog clear, day by day").font(.system(size: 12)).foregroundStyle(Theme.dim)
@@ -85,14 +85,14 @@ struct TripsScreen: View {
 
     private func tripRow(_ t: Trip, live: Bool) -> some View {
         HStack(spacing: 14) {
-            Emblem(symbol: t.mainMode.symbol, lit: live, size: 44)
+            Emblem(symbol: t.mainMode.symbol, lit: true, size: 44, tint: live ? t.mainMode.color : t.mainMode.color.opacity(0.85))
             VStack(alignment: .leading, spacing: 3) {
                 Text(live ? "\(t.mainMode.label) now" : t.title).font(.system(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
                 Text("\(t.start.formatted(.dateTime.month(.abbreviated).day())) · \(Units.distance(t.totalMeters)) · \(duration(t))")
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
             }
             Spacer()
-            Text("+\(Units.area(t.newKm2))").font(.system(size: 13, weight: .light)).monospacedDigit().foregroundStyle(Theme.gold)
+            Text("+\(Units.area(t.newKm2))").font(.system(size: 13, weight: .light)).monospacedDigit().foregroundStyle(t.mainMode.color)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .contentShape(Rectangle())
@@ -117,9 +117,9 @@ struct TripDetail: View {
         ScrollView {
             VStack(spacing: 14) {
                 Map(initialPosition: .rect(routeRect)) {
-                    MapPolyline(coordinates: trip.coordinates).stroke(Theme.gold, lineWidth: 3)
+                    MapPolyline(coordinates: trip.coordinates).stroke(trip.mainMode.color, lineWidth: 3)
                     if let s = trip.coordinates.first { Marker("Start", systemImage: "circle.fill", coordinate: s).tint(Theme.dim) }
-                    if let e = trip.coordinates.last { Marker("End", systemImage: "flag.checkered", coordinate: e).tint(Theme.gold) }
+                    if let e = trip.coordinates.last { Marker("End", systemImage: "flag.checkered", coordinate: e).tint(Theme.accent) }
                 }
                 .mapStyle(.standard(emphasis: .muted))
                 .environment(\.colorScheme, .dark)
@@ -268,7 +268,7 @@ struct ReplayView: View {
                             .font(.system(size: 16, weight: .regular))
                             .foregroundStyle(Theme.ink)
                             .frame(width: 48, height: 48)
-                            .background(Theme.gold, in: Circle())
+                            .background(Theme.accent, in: Circle())
                     }
                     .accessibilityLabel(playing ? "Pause" : "Play")
                     VStack(alignment: .leading, spacing: 6) {

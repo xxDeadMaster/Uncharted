@@ -72,6 +72,18 @@ enum FogStyle: String, CaseIterable, Identifiable {
     }
 }
 
+extension TravelMode {
+    /// Each way of travelling has its own color: trail, goal ring and trips.
+    var color: Color {
+        switch self {
+        case .walking: return Theme.teal
+        case .driving: return Color(red: 0.43, green: 0.66, blue: 1.0)       // #6EA8FF
+        case .flying: return Color(red: 0.75, green: 0.52, blue: 0.99)       // #C084FC
+        case .stationary: return Theme.accent
+        }
+    }
+}
+
 /// The map under the fog, like Apple Maps' map picker.
 enum MapType: String, CaseIterable, Identifiable {
     case standard, satellite, hybrid
@@ -144,9 +156,14 @@ enum Theme {
     static let track = Color.white.opacity(0.08)
     static let text = Color(red: 0.949, green: 0.941, blue: 0.925)        // #F2F0EC
     static let dim = Color(red: 0.580, green: 0.569, blue: 0.553)         // #94918D
-    static let gold = Color(red: 0.910, green: 0.761, blue: 0.478)        // #E8C27A
+    /// Aurora: violet for actions, teal as its partner. Gold only for Shards and rare things.
+    static let accent = Color(red: 0.545, green: 0.486, blue: 0.965)      // #8B7CF6
+    static let accentDeep = Color(red: 0.24, green: 0.20, blue: 0.52)
+    static let teal = Color(red: 0.31, green: 0.85, blue: 0.77)           // #4FD8C4
+    static let streak = Color(red: 1.0, green: 0.49, blue: 0.70)          // #FF7EB3
+    static let gold = Color(red: 0.949, green: 0.769, blue: 0.427)        // #F2C46D (Shards, treasure)
     static let goldDeep = Color(red: 0.42, green: 0.33, blue: 0.17)
-    static let ink = Color(red: 0.06, green: 0.05, blue: 0.03)            // text on gold
+    static let ink = Color(red: 0.05, green: 0.04, blue: 0.10)            // text on accent
     static let danger = Color(red: 0.93, green: 0.45, blue: 0.40)
 
     /// Big thin numbers.

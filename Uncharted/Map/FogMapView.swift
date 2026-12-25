@@ -26,6 +26,8 @@ struct FogMapView: UIViewRepresentable {
     var trailPoints: [CLLocationCoordinate2D] = []
     var course: Double = -1
     var mapType: MapType = .standard
+    /// The zone you're in, outlined.
+    var zone: MKMapRect? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -38,7 +40,7 @@ struct FogMapView: UIViewRepresentable {
         map.showsScale = false
         map.showsUserLocation = showsUser
         map.isPitchEnabled = false
-        map.tintColor = TreasureIcon.gold
+        map.tintColor = TreasureIcon.accent
         map.overrideUserInterfaceStyle = style.lightMap ? .light : .dark
         context.coordinator.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         if let region = initialRegion {
@@ -64,6 +66,7 @@ struct FogMapView: UIViewRepresentable {
         c.effect = effect
         c.updateUserView(on: map, course: course)
         c.syncTrail(trailPoints, style: trail, on: map)
+        c.syncZone(zone, on: map)
         if c.renderer?.cutoffDay != cutoffDay {
             c.renderer?.cutoffDay = cutoffDay
             c.renderer?.setNeedsDisplay()
@@ -131,6 +134,29 @@ struct FogMapView: UIViewRepresentable {
             map.addOverlay(line, level: .aboveLabels)
         }
 
+        private var zoneShape: MKPolygon?
+        private var zoneRect: MKMapRect?
+
+        func syncZone(_ rect: MKMapRect?, on map: MKMapView) {
+            let same: Bool = {
+                switch (rect, zoneRect) {
+                case (nil, nil): return true
+                case let (a?, b?): return a.origin.x == b.origin.x && a.origin.y == b.origin.y && a.size.width == b.size.width
+                default: return false
+                }
+            }()
+            guard !same else { return }
+            zoneRect = rect
+            if let z = zoneShape { map.removeOverlay(z) }
+            zoneShape = nil
+            guard let r = rect else { return }
+            var pts = [MKMapPoint(x: r.minX, y: r.minY), MKMapPoint(x: r.maxX, y: r.minY),
+                       MKMapPoint(x: r.maxX, y: r.maxY), MKMapPoint(x: r.minX, y: r.maxY)]
+            let shape = MKPolygon(points: &pts, count: 4)
+            zoneShape = shape
+            map.addOverlay(shape, level: .aboveLabels)
+        }
+
         func updateUserView(on map: MKMapView, course: Double) {
             guard let view = map.view(for: map.userLocation) as? ExplorerMarkerView else { return }
             if shownMarker != marker?.id || shownEffect != effect {
@@ -167,6 +193,14 @@ struct FogMapView: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let r = renderer, overlay === self.overlay { return r }
             if let line = overlay as? MKPolyline { return TrailStyle.renderer(for: line, style: trailStyle) }
+            if let zone = overlay as? MKPolygon {
+                let r = MKPolygonRenderer(polygon: zone)
+                r.strokeColor = TreasureIcon.accent.withAlphaComponent(0.75)
+                r.fillColor = TreasureIcon.accent.withAlphaComponent(0.04)
+                r.lineWidth = 1.5
+                r.lineDashPattern = [6, 6]
+                return r
+            }
             return MKOverlayRenderer(overlay: overlay)
         }
 
@@ -196,7 +230,9 @@ struct FogMapView: UIViewRepresentable {
 
 /// Map markers: a dark glass disc with a hairline gold ring and a thin gold symbol.
 enum TreasureIcon {
-    static let gold = UIColor(red: 0.91, green: 0.76, blue: 0.48, alpha: 1)
+    static let gold = UIColor(red: 0.949, green: 0.769, blue: 0.427, alpha: 1)
+    static let accent = UIColor(red: 0.545, green: 0.486, blue: 0.965, alpha: 1)
+    static let teal = UIColor(red: 0.31, green: 0.85, blue: 0.77, alpha: 1)
 
     static func image(for kind: Treasure.Kind) -> UIImage {
         let size = CGSize(width: 44, height: 44)

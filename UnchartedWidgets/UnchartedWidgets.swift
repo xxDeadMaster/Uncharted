@@ -7,7 +7,9 @@ private enum W {
     static let surface = Color(red: 0.071, green: 0.078, blue: 0.094)
     static let text = Color(red: 0.949, green: 0.941, blue: 0.925)
     static let dim = Color(red: 0.580, green: 0.569, blue: 0.553)
-    static let gold = Color(red: 0.910, green: 0.761, blue: 0.478)
+    static let accent = Color(red: 0.545, green: 0.486, blue: 0.965)
+    static let teal = Color(red: 0.31, green: 0.85, blue: 0.77)
+    static let gold = Color(red: 0.949, green: 0.769, blue: 0.427)
     static let track = Color.white.opacity(0.12)
 }
 
@@ -26,13 +28,13 @@ struct TripLiveActivity: Widget {
         ActivityConfiguration(for: TripActivityAttributes.self) { context in
             LockScreenTrip(context: context)
                 .activityBackgroundTint(W.ground.opacity(0.75))
-                .activitySystemActionForegroundColor(W.gold)
+                .activitySystemActionForegroundColor(W.accent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label(context.state.mode, systemImage: context.state.symbol)
-                            .font(.system(size: 12)).foregroundStyle(W.gold)
+                            .font(.system(size: 12)).foregroundStyle(W.teal)
                         Text(context.state.distance).font(.system(size: 22, weight: .light)).monospacedDigit()
                     }
                 }
@@ -55,8 +57,8 @@ struct TripLiveActivity: Widget {
                 }
             } compactLeading: {
                 HStack(spacing: 4) {
-                    Image(systemName: context.state.symbol).foregroundStyle(W.gold)
-                    Text(context.state.distance).foregroundStyle(W.gold)
+                    Image(systemName: context.state.symbol).foregroundStyle(W.teal)
+                    Text(context.state.distance).foregroundStyle(W.teal)
                 }
                 .font(.system(size: 12))
             } compactTrailing: {
@@ -65,12 +67,12 @@ struct TripLiveActivity: Widget {
                 ZStack {
                     Circle().stroke(W.track, lineWidth: 2)
                     Circle().trim(from: 0, to: max(0.02, min(1, context.state.goal)))
-                        .stroke(W.gold, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .stroke(W.teal, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Image(systemName: context.state.symbol).font(.system(size: 9)).foregroundStyle(W.gold)
+                    Image(systemName: context.state.symbol).font(.system(size: 9)).foregroundStyle(W.teal)
                 }
             }
-            .keylineTint(W.gold)
+            .keylineTint(W.accent)
         }
     }
 }
@@ -114,7 +116,7 @@ struct GoalBar: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(W.track)
-                Capsule().fill(W.gold).frame(width: max(3, g.size.width * min(1, max(0, value))))
+                Capsule().fill(LinearGradient(colors: [W.teal, W.accent], startPoint: .leading, endPoint: .trailing)).frame(width: max(3, g.size.width * min(1, max(0, value))))
             }
         }
         .frame(height: 3)
@@ -155,7 +157,7 @@ struct TodayWidget: Widget {
                 .containerBackground(for: .widget) {
                     ZStack {
                         W.ground
-                        RadialGradient(colors: [W.gold.opacity(0.14), .clear], center: .topTrailing, startRadius: 0, endRadius: 160)
+                        RadialGradient(colors: [W.accent.opacity(0.22), .clear], center: .topTrailing, startRadius: 0, endRadius: 160)
                     }
                 }
         }
@@ -222,7 +224,7 @@ struct TodayWidgetView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: "globe.americas").font(.system(size: 22, weight: .light)).foregroundStyle(W.gold)
+                Image(systemName: "globe.americas").font(.system(size: 22, weight: .light)).foregroundStyle(W.accent)
                 Spacer(minLength: 0)
                 Text("Open Uncharted").font(.system(size: 14)).foregroundStyle(W.text)
                 Text("to start your goal ring").font(.system(size: 11)).foregroundStyle(W.dim)
@@ -235,7 +237,7 @@ struct TodayWidgetView: View {
         ZStack {
             Circle().stroke(W.track, lineWidth: size * 0.06)
             Circle().trim(from: 0, to: max(0.01, min(1, s.goal)))
-                .stroke(W.gold, style: StrokeStyle(lineWidth: size * 0.06, lineCap: .round))
+                .stroke(AngularGradient(colors: [W.teal, W.accent, W.teal], center: .center), style: StrokeStyle(lineWidth: size * 0.06, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text("\(Int(min(1, s.goal) * 100))").font(.system(size: size * 0.3, weight: .light)).monospacedDigit()
@@ -247,7 +249,7 @@ struct TodayWidgetView: View {
 
     private func row(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(W.gold).frame(width: 16)
+            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(symbol == "diamond.fill" ? W.gold : (symbol == "flame" ? Color(red: 1, green: 0.49, blue: 0.7) : W.accent)).frame(width: 16)
             Text(text).font(.system(size: 14))
         }
     }

@@ -145,6 +145,7 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
 
         trips(loc, moved: moved, newKm2: result.newKm2)
+        ZoneBook.shared.update(at: loc.coordinate, revealed: !result.isEmpty)
 
         if lastPlaceLookup == nil || lastPlaceLookup!.distance(from: loc) > 2000 {
             lastPlaceLookup = loc

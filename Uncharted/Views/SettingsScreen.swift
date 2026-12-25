@@ -67,7 +67,7 @@ struct SettingsScreen: View {
                     Button("Allow \u{201C}Always\u{201D} location in Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(Theme.accent)
                 }
                 Toggle(isOn: $flying) { label("Uncover while flying", "Wide band; works in airplane mode") }
                 Picker(selection: $battery) {
@@ -125,13 +125,13 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.3.1")
+                Text("Uncharted 1.4")
             }
             .listRowBackground(Theme.surface)
         }
         .scrollContentBackground(.hidden)
         .background(Theme.ground)
-        .tint(Theme.gold)
+        .tint(Theme.accent)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Theme.ground, for: .navigationBar)
@@ -159,6 +159,7 @@ struct SettingsScreen: View {
                 TripStore.shared.reset()
                 PlaceBook.shared.reset()
                 Explorer.shared.reset()
+                ZoneBook.shared.reset()
             }
         }
     }
@@ -170,13 +171,13 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Caps(text: AppExpiry.expired ? "Ended" : "Reinstall in", color: AppExpiry.endingSoon ? Theme.gold : Theme.dim)
+                            Caps(text: AppExpiry.expired ? "Ended" : "Reinstall in", color: AppExpiry.endingSoon ? Theme.accent : Theme.dim)
                             Figure(value: "\(days)", unit: days == 1 ? "day" : "days", size: 42)
                         }
                         Spacer()
                         ZStack {
                             Ring(value: AppExpiry.fractionLeft, lineWidth: 2)
-                            Image(systemName: "hourglass").font(.system(size: 18, weight: .light)).foregroundStyle(Theme.gold)
+                            Image(systemName: "hourglass").font(.system(size: 18, weight: .light)).foregroundStyle(Theme.accent)
                         }
                         .frame(width: 58, height: 58)
                     }
@@ -215,11 +216,11 @@ struct SettingsScreen: View {
         } label: {
             VStack(spacing: 6) {
                 swatch(s).frame(height: 56).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Text(s.label).font(.system(size: 12)).foregroundStyle(selected ? Theme.gold : Theme.text)
+                Text(s.label).font(.system(size: 12)).foregroundStyle(selected ? Theme.accent : Theme.text)
             }
             .padding(8)
             .panel(16)
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? Theme.gold : .clear, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(s.label)

@@ -14,7 +14,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     ForEach(0..<4) { i in
-                        Capsule().fill(i == page ? Theme.gold : Theme.track).frame(width: i == page ? 22 : 8, height: 3)
+                        Capsule().fill(i == page ? Theme.accent : Theme.track).frame(width: i == page ? 22 : 8, height: 3)
                     }
                 }
                 .animation(.easeInOut, value: page)
@@ -51,7 +51,7 @@ struct OnboardingView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Caps(text: "Uncharted", color: Theme.gold)
+            Caps(text: "Uncharted", color: Theme.accent)
             Text("The world starts\nin the fog.")
                 .font(.system(size: 40, weight: .light)).tracking(-1.2)
                 .foregroundStyle(Theme.text)

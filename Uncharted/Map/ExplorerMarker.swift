@@ -73,18 +73,19 @@ enum MarkerArt {
                 p.stroke()
                 return
             }
+            let tint = TreasureIcon.accent
             let disc = rect.insetBy(dx: 2, dy: 2)
             ctx.cgContext.setShadow(offset: .zero, blur: 4, color: UIColor.black.withAlphaComponent(0.6).cgColor)
             UIColor(red: 0.06, green: 0.065, blue: 0.08, alpha: 0.95).setFill()
             UIBezierPath(ovalIn: disc).fill()
             ctx.cgContext.setShadow(offset: .zero, blur: 0, color: nil)
-            gold.setStroke()
+            tint.setStroke()
             let ring = UIBezierPath(ovalIn: disc.insetBy(dx: 0.75, dy: 0.75))
             ring.lineWidth = 1.5
             ring.stroke()
             let cfg = UIImage.SymbolConfiguration(pointSize: size * 0.40, weight: .regular)
             if let sym = UIImage(systemName: item.symbol, withConfiguration: cfg)?
-                .withTintColor(gold, renderingMode: .alwaysOriginal) {
+                .withTintColor(tint, renderingMode: .alwaysOriginal) {
                 let s = sym.size
                 sym.draw(in: CGRect(x: (size - s.width) / 2, y: (size - s.height) / 2, width: s.width, height: s.height))
             }
@@ -98,7 +99,7 @@ enum MarkerArt {
 enum EffectArt {
     static func add(_ effect: String, to host: CALayer, size: CGFloat) {
         let center = CGPoint(x: size / 2, y: size / 2)
-        let gold = TreasureIcon.gold.cgColor
+        let gold = TreasureIcon.accent.cgColor
         switch effect {
         case "ripple":
             for i in 0..<3 { host.addSublayer(ring(center: center, color: gold, delay: Double(i) * 0.8, duration: 2.4, to: 2.2)) }
@@ -194,7 +195,7 @@ enum EffectArt {
 /// How the trail behind you is drawn.
 enum TrailStyle {
     static func renderer(for line: MKPolyline, style: String) -> MKOverlayRenderer {
-        let gold = TreasureIcon.gold
+        let gold = TreasureIcon.accent
         switch style {
         case "dotted":
             let r = MKPolylineRenderer(polyline: line)
@@ -232,9 +233,11 @@ enum TrailStyle {
             r.lineCap = .round
             return r
         default:
+            // Travel line: the color of how you're getting around.
             let r = MKPolylineRenderer(polyline: line)
-            r.strokeColor = gold.withAlphaComponent(0.9)
-            r.lineWidth = 2
+            let mode = TravelMode(rawValue: String(style.dropFirst(5))) ?? .walking
+            r.strokeColor = UIColor(mode.color).withAlphaComponent(0.95)
+            r.lineWidth = 2.5
             r.lineCap = .round
             r.lineJoin = .round
             return r

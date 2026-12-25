@@ -43,6 +43,10 @@ struct ProfileScreen: View {
                         NavigationLink { ExploredScreen() } label: {
                             linkRow("globe.americas", "Explored", Units.area(fog.totalKm2))
                         }
+                        Divider().overlay(Theme.hairline).padding(.leading, 62)
+                        NavigationLink { ZonesView() } label: {
+                            linkRow("square.dashed", "Zones", "\(ZoneBook.shared.count(atLeast: .gold)) conquered")
+                        }
                     }
                     .buttonStyle(.plain)
                     .panel()
@@ -84,7 +88,7 @@ struct ProfileScreen: View {
                     Image(systemName: "camera.fill").font(.system(size: 11))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 28, height: 28)
-                        .background(Circle().fill(Theme.gold))
+                        .background(Circle().fill(Theme.accent))
                         .overlay(Circle().strokeBorder(Theme.ground, lineWidth: 2))
                 }
             }
@@ -101,9 +105,9 @@ struct ProfileScreen: View {
             Button { locker = .title } label: {
                 Text(explorer.titleText(level: game.level).uppercased())
                     .font(.system(size: 11, weight: .semibold)).tracking(1.4)
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 11).padding(.vertical, 6)
-                    .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.45), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.45), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Title: \(explorer.titleText(level: game.level)). Change")
@@ -210,12 +214,12 @@ struct LockerSheet: View {
                                     ItemPreview(item: item, size: 58)
                                         .frame(width: 70, height: 62)
                                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    Text(item.name).font(.system(size: 12)).foregroundStyle(on ? Theme.gold : Theme.text).lineLimit(1)
+                                    Text(item.name).font(.system(size: 12)).foregroundStyle(on ? Theme.accent : Theme.text).lineLimit(1)
                                 }
                                 .padding(10)
                                 .frame(maxWidth: .infinity)
                                 .panel(18)
-                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Theme.gold.opacity(0.7) : .clear, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Theme.accent.opacity(0.7) : .clear, lineWidth: 1))
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(on ? .isSelected : [])
@@ -245,7 +249,7 @@ struct LockerSheet: View {
             HStack {
                 Text(text).font(.system(size: 15)).foregroundStyle(Theme.text)
                 Spacer()
-                if on { Image(systemName: "checkmark").foregroundStyle(Theme.gold) }
+                if on { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
             }
             .padding(16)
             .panel(18)

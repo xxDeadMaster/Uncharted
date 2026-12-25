@@ -226,6 +226,10 @@ struct Badge: Identifiable {
             (Double(g.state.chests), 5) },
         Badge(id: "gem", title: "Gem finder", detail: "Find a rare gem", symbol: "diamond.fill", hue: 0.75) { g, _ in
             (Double(g.state.gems), 1) },
+        Badge(id: "zone1", title: "Conqueror", detail: "Conquer a zone (50% uncovered)", symbol: "flag.fill", hue: 0.75) { _, _ in
+            (Double(ZoneBook.shared.count(atLeast: .gold)), 1) },
+        Badge(id: "zone10", title: "Ten zones", detail: "Earn Bronze in 10 zones", symbol: "square.grid.3x3", hue: 0.75) { _, _ in
+            (Double(ZoneBook.shared.count(atLeast: .bronze)), 10) },
         Badge(id: "landmark5", title: "Sightseer", detail: "Visit 5 landmarks", symbol: "building.columns.fill", hue: 0.58) { g, _ in
             (Double(g.state.landmarks), 5) }
     ]

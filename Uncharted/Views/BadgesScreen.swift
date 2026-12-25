@@ -72,7 +72,7 @@ struct BadgesScreen: View {
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
             }
             Spacer()
-            Text("+\(t.xp)").font(.system(size: 14, weight: .light)).monospacedDigit().foregroundStyle(Theme.gold)
+            Text("+\(t.xp)").font(.system(size: 14, weight: .light)).monospacedDigit().foregroundStyle(Theme.accent)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .accessibilityElement(children: .combine)
@@ -109,7 +109,7 @@ struct BadgesScreen: View {
             Text(b.title).font(.system(size: 26, weight: .light)).foregroundStyle(Theme.text)
             Text(b.detail).font(.system(size: 15)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
             if let d = earned {
-                Caps(text: "Earned \(d.formatted(date: .abbreviated, time: .omitted))", color: Theme.gold)
+                Caps(text: "Earned \(d.formatted(date: .abbreviated, time: .omitted))", color: Theme.accent)
             } else {
                 Bar(value: p.current / max(1, p.target)).frame(maxWidth: 220)
                 Text("\(Int(min(p.current, p.target)).formatted()) of \(Int(p.target).formatted())")

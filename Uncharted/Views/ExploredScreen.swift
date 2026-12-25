@@ -77,7 +77,7 @@ struct ExploredScreen: View {
                     Text("\(game.state.xp.formatted()) of \(next.formatted()) XP")
                         .font(.system(size: 13)).foregroundStyle(Theme.dim).monospacedDigit()
                         .contentTransition(.numericText())
-                    Text("Next: \(game.title(for: game.level + 1))").font(.system(size: 12)).foregroundStyle(Theme.gold)
+                    Text("Next: \(game.title(for: game.level + 1))").font(.system(size: 12)).foregroundStyle(Theme.accent)
                 }
                 Spacer(minLength: 0)
             }
@@ -147,7 +147,7 @@ struct ExploredScreen: View {
                         withAnimation { showAllPlaces.toggle() }
                     }
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(Theme.accent)
                 }
             }
         }

@@ -11,7 +11,7 @@ struct ExplorerPickView: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Caps(text: "Your explorer", color: Theme.gold)
+                    Caps(text: "Your explorer", color: Theme.accent)
                     Text("Choose how you\nsee the world.")
                         .font(.system(size: 34, weight: .light)).tracking(-1)
                         .foregroundStyle(Theme.text)
@@ -28,7 +28,7 @@ struct ExplorerPickView: View {
                         }
                     }
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "lock").font(.system(size: 13)).foregroundStyle(Theme.gold)
+                        Image(systemName: "lock").font(.system(size: 13)).foregroundStyle(Theme.accent)
                         Text("Your starter picks are yours for good and can't be swapped for the other two. Unlock more maps and markers in the Shop as you explore.")
                             .font(.system(size: 13)).foregroundStyle(Theme.dim)
                     }
@@ -67,12 +67,12 @@ struct ExplorerPickView: View {
                 }
                 .frame(height: 84)
                 .frame(maxWidth: .infinity)
-                Text(item.name).font(.system(size: 13)).foregroundStyle(selected ? Theme.gold : Theme.text).lineLimit(1)
+                Text(item.name).font(.system(size: 13)).foregroundStyle(selected ? Theme.accent : Theme.text).lineLimit(1)
             }
             .padding(8)
             .panel(18)
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(selected ? Theme.gold : Theme.hairline.opacity(0), lineWidth: 1.2))
+                .strokeBorder(selected ? Theme.accent : Theme.hairline.opacity(0), lineWidth: 1.2))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.name)

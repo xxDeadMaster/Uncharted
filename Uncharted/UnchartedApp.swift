@@ -14,7 +14,7 @@ struct UnchartedApp: App {
         WindowGroup {
             RootView()
                 .preferredColorScheme(.dark)
-                .tint(Theme.gold)
+                .tint(Theme.accent)
         }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .background {

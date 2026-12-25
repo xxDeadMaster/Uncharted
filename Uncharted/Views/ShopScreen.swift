@@ -50,7 +50,7 @@ struct ShopScreen: View {
                             .foregroundStyle(on ? Theme.ink : Theme.text)
                             .padding(.horizontal, 16).frame(height: 36)
                             .background {
-                                if on { Capsule().fill(Theme.gold) }
+                                if on { Capsule().fill(Theme.accent) }
                                 else { Capsule().strokeBorder(Theme.hairline, lineWidth: 1) }
                             }
                     }
@@ -96,7 +96,7 @@ struct ShopScreen: View {
                     Text("FEATURED").font(.system(size: 10, weight: .bold)).tracking(1.2)
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 9).padding(.vertical, 5)
-                        .background(Capsule().fill(Theme.gold))
+                        .background(Capsule().fill(Theme.accent))
                         .padding(12)
                 }
                 HStack {
@@ -142,7 +142,7 @@ struct ShopScreen: View {
             .padding(12)
             .panel(20)
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(status == .equipped ? Theme.gold.opacity(0.7) : .clear, lineWidth: 1))
+                .strokeBorder(status == .equipped ? Theme.accent.opacity(0.7) : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.name). \(statusText(status, item))")
@@ -152,7 +152,7 @@ struct ShopScreen: View {
         let status = explorer.status(item, level: game.level)
         switch status {
         case .equipped:
-            Text("EQUIPPED").font(.system(size: 10, weight: .semibold)).tracking(1).foregroundStyle(Theme.gold)
+            Text("EQUIPPED").font(.system(size: 10, weight: .semibold)).tracking(1).foregroundStyle(Theme.accent)
         case .owned:
             Text("OWNED").font(.system(size: 10, weight: .semibold)).tracking(1).foregroundStyle(Theme.dim)
         case .locked(let l):
@@ -160,7 +160,7 @@ struct ShopScreen: View {
         default:
             if prominent {
                 HStack(spacing: 5) { ShardMark(size: 11); Text(item.price.formatted()).font(.system(size: 15, weight: .semibold)) }
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.03))
                     .padding(.horizontal, 14).frame(height: 38)
                     .background(Capsule().fill(Theme.gold))
             } else {
@@ -198,7 +198,7 @@ struct ShopScreen: View {
 
     private func boostRow(_ symbol: String, _ title: String, _ until: Date?) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .light)).foregroundStyle(Theme.gold).frame(width: 22)
+            Image(systemName: symbol).font(.system(size: 14, weight: .light)).foregroundStyle(Theme.accent).frame(width: 22)
             Text(title).font(.system(size: 14)).foregroundStyle(Theme.text)
             Spacer()
             if let until { Text(until, style: .relative).font(.system(size: 12)).foregroundStyle(Theme.dim).monospacedDigit() }
@@ -207,8 +207,8 @@ struct ShopScreen: View {
 
     private var earnHint: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "figure.walk").font(.system(size: 13, weight: .light)).foregroundStyle(Theme.gold)
-            Text("Earn Shards by uncovering new ground. Walking pays the most per mile. Caches +150, gems +500, landmarks +200, the daily bounty +250, and every level up pays out too.")
+            Image(systemName: "figure.walk").font(.system(size: 13, weight: .light)).foregroundStyle(Theme.accent)
+            Text("Earn Shards by uncovering new ground. Walking pays the most per mile. Caches +150, gems +500, landmarks +200, the daily bounty +250, zones up to +1,500, and every level up pays out too.")
                 .font(.system(size: 12)).foregroundStyle(Theme.dim)
         }
         .padding(14)
@@ -260,7 +260,7 @@ struct ItemSheet: View {
                 LineButton(title: "Show my level title instead") { explorer.unequipTitle(); dismiss() }
             } else {
                 Label("Equipped", systemImage: "checkmark").font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Theme.gold).frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(Theme.accent).frame(maxWidth: .infinity, minHeight: 52)
             }
         case .owned:
             GoldButton(title: "Equip") { explorer.equip(item); bought += 1; dismiss() }

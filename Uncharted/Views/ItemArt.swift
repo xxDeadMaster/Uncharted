@@ -12,7 +12,7 @@ struct MapSwatch: View {
                     let step: CGFloat = style == .neon ? 11 : 9
                     stride(from: 0.0, through: size.width, by: step).forEach { x in p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height)) }
                     stride(from: 0.0, through: size.height, by: step).forEach { y in p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y)) }
-                    let line = style == .neon ? Color(red: 0.95, green: 0.2, blue: 0.7).opacity(0.35) : Theme.gold.opacity(0.25)
+                    let line = style == .neon ? Color(red: 0.95, green: 0.2, blue: 0.7).opacity(0.35) : Theme.accent.opacity(0.25)
                     ctx.stroke(p, with: .color(line), lineWidth: 0.5)
                 }
             }
@@ -51,7 +51,7 @@ struct MapSwatch: View {
     private var clearColor: Color { style.lightMap ? Color(white: 0.96) : Color(red: 0.13, green: 0.14, blue: 0.16) }
     private var rimColor: Color? {
         switch style {
-        case .scanner: return Theme.gold.opacity(0.6)
+        case .scanner: return Theme.accent.opacity(0.6)
         case .neon: return Color(red: 0.3, green: 0.9, blue: 1)
         case .ember: return Color(red: 1, green: 0.45, blue: 0.12)
         default: return nil
@@ -109,7 +109,7 @@ struct AvatarView: View {
                     ZStack {
                         Theme.raised
                         Text(String(explorer.displayName.prefix(1)).uppercased())
-                            .font(.system(size: size * 0.38, weight: .light)).foregroundStyle(Theme.gold)
+                            .font(.system(size: size * 0.38, weight: .light)).foregroundStyle(Theme.accent)
                     }
                 }
             }
@@ -143,10 +143,10 @@ struct ItemPreview: View {
         case .title:
             Text(item.name.uppercased())
                 .font(.system(size: max(9, size * 0.14), weight: .semibold)).tracking(1.2)
-                .foregroundStyle(Theme.gold)
+                .foregroundStyle(Theme.accent)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10).padding(.vertical, 6)
-                .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.45), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.45), lineWidth: 1))
                 .minimumScaleFactor(0.6)
         case .icon:
             IconSample(name: item.value)
@@ -154,7 +154,7 @@ struct ItemPreview: View {
         case .effect, .boost:
             Image(systemName: item.symbol)
                 .font(.system(size: size * 0.38, weight: .light))
-                .foregroundStyle(Theme.gold)
+                .foregroundStyle(Theme.accent)
                 .frame(width: size, height: size)
         }
     }
@@ -174,10 +174,10 @@ struct TrailSample: View {
             var stroke = StrokeStyle(lineWidth: 3, lineCap: .round)
             switch style {
             case "dotted":
-                shading = .color(Theme.gold)
+                shading = .color(Theme.accent)
                 stroke = StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [0.1, 8])
             case "comet":
-                shading = .linearGradient(Gradient(colors: [Theme.gold.opacity(0), Theme.gold]),
+                shading = .linearGradient(Gradient(colors: [Theme.accent.opacity(0), Theme.accent]),
                                           startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
                 stroke.lineWidth = 4
             case "ember":
@@ -191,8 +191,9 @@ struct TrailSample: View {
                                           startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
                 stroke.lineWidth = 4
             default:
-                shading = .color(Theme.gold)
-                stroke.lineWidth = 2
+                shading = .linearGradient(Gradient(colors: [Theme.teal, TravelMode.driving.color, TravelMode.flying.color]),
+                                          startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+                stroke.lineWidth = 2.5
             }
             ctx.stroke(p, with: shading, style: stroke)
         }
@@ -211,24 +212,29 @@ struct IconSample: View {
             colors = [Color(red: 0.95, green: 0.90, blue: 0.80), Color(red: 0.80, green: 0.70, blue: 0.54)]
             accent = Color(red: 0.45, green: 0.26, blue: 0.10)
         case "aurora":
-            colors = [Color(red: 0.08, green: 0.10, blue: 0.22), Color(red: 0.02, green: 0.03, blue: 0.08)]
-            accent = Color(red: 0.35, green: 0.92, blue: 0.78)
+            colors = [Color(red: 0.16, green: 0.10, blue: 0.34), Color(red: 0.06, green: 0.04, blue: 0.14)]
+            accent = Theme.streak
         case "ember":
             colors = [Color(red: 0.12, green: 0.06, blue: 0.05), Color(red: 0.03, green: 0.02, blue: 0.02)]
             accent = Color(red: 1, green: 0.48, blue: 0.15)
         default:
-            colors = [Color(red: 0.085, green: 0.09, blue: 0.10), Color(red: 0.015, green: 0.016, blue: 0.02)]
-            accent = Theme.gold
+            colors = [Color(red: 0.12, green: 0.10, blue: 0.26), Color(red: 0.03, green: 0.03, blue: 0.08)]
+            accent = Theme.teal
         }
         return GeometryReader { g in
             ZStack {
                 LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle().strokeBorder(accent.opacity(0.85), lineWidth: max(1, g.size.width * 0.02))
-                    .padding(g.size.width * 0.14)
-                Image(systemName: "globe.americas")
-                    .font(.system(size: g.size.width * 0.42, weight: .ultraLight))
-                    .foregroundStyle(accent.opacity(0.5))
-                Circle().fill(accent).frame(width: g.size.width * 0.1).offset(x: g.size.width * 0.06, y: -g.size.width * 0.04)
+                // The Reveal mark: a glowing path ending in a bright point.
+                Canvas { ctx, size in
+                    let w = size.width
+                    var path = Path()
+                    path.move(to: CGPoint(x: w * 0.13, y: w * 0.93))
+                    path.addCurve(to: CGPoint(x: w * 0.42, y: w * 0.5), control1: CGPoint(x: w * 0.3, y: w * 0.7), control2: CGPoint(x: w * 0.2, y: w * 0.55))
+                    path.addCurve(to: CGPoint(x: w * 0.76, y: w * 0.2), control1: CGPoint(x: w * 0.65, y: w * 0.45), control2: CGPoint(x: w * 0.7, y: w * 0.35))
+                    ctx.stroke(path, with: .color(accent.opacity(0.35)), style: StrokeStyle(lineWidth: w * 0.16, lineCap: .round))
+                    ctx.stroke(path, with: .color(accent), style: StrokeStyle(lineWidth: w * 0.05, lineCap: .round))
+                    ctx.fill(Path(ellipseIn: CGRect(x: w * 0.76 - w * 0.07, y: w * 0.2 - w * 0.07, width: w * 0.14, height: w * 0.14)), with: .color(.white))
+                }
             }
             .clipShape(RoundedRectangle(cornerRadius: g.size.width * 0.22, style: .continuous))
         }

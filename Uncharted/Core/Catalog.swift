@@ -100,7 +100,7 @@ enum Catalog {
     ]
 
     static let trails: [ShopItem] = [
-        ShopItem(id: "trail.gold", kind: .trail, name: "Gold line", detail: "A fine gold line behind you.", price: 0, level: 1, symbol: "line.diagonal", free: true),
+        ShopItem(id: "trail.gold", kind: .trail, name: "Travel line", detail: "Teal on foot, blue by car, violet in the air.", price: 0, level: 1, symbol: "line.diagonal", free: true),
         ShopItem(id: "trail.dotted", kind: .trail, name: "Dotted", detail: "Footstep dots.", price: 300, level: 1, symbol: "circle.dotted"),
         ShopItem(id: "trail.comet", kind: .trail, name: "Comet tail", detail: "Fades in from where you started.", price: 700, level: 3, symbol: "wind"),
         ShopItem(id: "trail.ember", kind: .trail, name: "Ember", detail: "A glowing orange path.", price: 900, level: 5, symbol: "flame"),
@@ -137,9 +137,9 @@ enum Catalog {
     ]
 
     static let icons: [ShopItem] = [
-        ShopItem(id: "icon.obsidian", kind: .icon, name: "Obsidian", detail: "The original home screen icon.", price: 0, level: 1, symbol: "app", free: true),
+        ShopItem(id: "icon.obsidian", kind: .icon, name: "Reveal", detail: "A glowing path through the fog.", price: 0, level: 1, symbol: "app", free: true),
         ShopItem(id: "icon.parchment", kind: .icon, name: "Parchment", detail: "A cream and brown home screen icon.", price: 800, level: 3, symbol: "app.fill"),
-        ShopItem(id: "icon.aurora", kind: .icon, name: "Aurora", detail: "Teal and violet home screen icon.", price: 1200, level: 5, symbol: "app.fill"),
+        ShopItem(id: "icon.aurora", kind: .icon, name: "Aurora", detail: "Pink and violet, like northern lights.", price: 1200, level: 5, symbol: "app.fill"),
         ShopItem(id: "icon.ember", kind: .icon, name: "Ember", detail: "Black and molten orange home screen icon.", price: 1200, level: 5, symbol: "app.fill")
     ]
 

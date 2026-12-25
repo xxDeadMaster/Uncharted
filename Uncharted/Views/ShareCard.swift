@@ -99,7 +99,7 @@ struct ShareCardView: View {
                     AvatarView(size: 46)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.system(size: 15))
-                        Text(line.uppercased()).font(.system(size: 11, weight: .medium)).tracking(1.2).foregroundStyle(Theme.gold)
+                        Text(line.uppercased()).font(.system(size: 11, weight: .medium)).tracking(1.2).foregroundStyle(Theme.accent)
                     }
                 }
                 .padding(.bottom, 14)
@@ -160,7 +160,7 @@ struct ShareCardSheet: View {
                 } else if failed {
                     Text("Turn on location to make your card.").font(.system(size: 14)).foregroundStyle(Theme.dim)
                 } else {
-                    ProgressView().tint(Theme.gold)
+                    ProgressView().tint(Theme.accent)
                 }
             }
             .aspectRatio(ShareCardMaker.size.width / ShareCardMaker.size.height, contentMode: .fit)

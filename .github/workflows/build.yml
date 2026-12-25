@@ -23,9 +23,9 @@ jobs:
 
       - name: Draw the app icons
         run: |
-          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png obsidian
+          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png aurora
           swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Parchment.appiconset/icon.png parchment
-          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Aurora.appiconset/icon.png aurora
+          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Aurora.appiconset/icon.png violet
           swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Ember.appiconset/icon.png ember
 
       - name: Install XcodeGen

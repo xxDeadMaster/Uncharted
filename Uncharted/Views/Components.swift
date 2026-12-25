@@ -77,7 +77,7 @@ struct AmbientBackground: View {
                     .resizable(resizingMode: .tile)
                     .opacity(0.35)
             }
-            RadialGradient(colors: [Theme.gold.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [Theme.accent.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
             LinearGradient(colors: [.clear, Theme.ground.opacity(0.85)], startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
@@ -139,7 +139,7 @@ struct Figure: View {
 
 struct Bar: View {
     var value: Double
-    var color: Color = Theme.gold
+    var color: Color = Theme.accent
     var height: CGFloat = 2
     var body: some View {
         GeometryReader { g in
@@ -161,7 +161,7 @@ struct Ring: View {
         ZStack {
             Circle().stroke(Theme.track, lineWidth: lineWidth)
             Circle().trim(from: 0, to: min(1, max(0.001, value)))
-                .stroke(Theme.gold, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .animation(.easeOut(duration: 0.9), value: value)
@@ -191,13 +191,14 @@ struct Emblem: View {
     let symbol: String
     var lit = true
     var size: CGFloat = 44
+    var tint: Color = Theme.accent
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.38, weight: .light))
-            .foregroundStyle(lit ? Theme.gold : Theme.dim.opacity(0.6))
+            .foregroundStyle(lit ? tint : Theme.dim.opacity(0.6))
             .frame(width: size, height: size)
-            .background(Circle().fill(lit ? Theme.goldDeep.opacity(0.35) : Theme.raised))
-            .overlay(Circle().strokeBorder(lit ? Theme.gold.opacity(0.45) : Theme.hairline, lineWidth: 1))
+            .background(Circle().fill(lit ? tint.opacity(0.14) : Theme.raised))
+            .overlay(Circle().strokeBorder(lit ? tint.opacity(0.45) : Theme.hairline, lineWidth: 1))
     }
 }
 
@@ -224,9 +225,9 @@ extension View {
     /// Gold capsule: tinted Liquid Glass on iOS 26, solid gold before.
     @ViewBuilder func goldGlass() -> some View {
         if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.tint(Theme.gold).interactive(), in: Capsule())
+            self.glassEffect(.regular.tint(Theme.accent).interactive(), in: Capsule())
         } else {
-            self.background(Theme.gold, in: Capsule())
+            self.background(Theme.accent, in: Capsule())
         }
     }
 
@@ -302,7 +303,7 @@ struct CelebrationBanner: View {
         }
         .padding(14)
         .glassCard(22, opacity: 0.75)
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.gold.opacity(0.35), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
         .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
     }
 }
@@ -324,8 +325,8 @@ struct FloatingTabBar: View {
                     VStack(spacing: 5) {
                         Image(systemName: items[i].symbol)
                             .font(.system(size: 19, weight: on ? .regular : .light))
-                            .foregroundStyle(on ? Theme.gold : Theme.dim)
-                        Circle().fill(on ? Theme.gold : .clear).frame(width: 4, height: 4)
+                            .foregroundStyle(on ? Theme.accent : Theme.dim)
+                        Circle().fill(on ? Theme.accent : .clear).frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .contentShape(Rectangle())
@@ -353,10 +354,10 @@ struct StatusStrip: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: compact ? 10 : 12) {
-                GoalRing(value: explorer.goalFraction, size: compact ? 24 : 28) {
+                GoalRing(value: explorer.goalFraction, size: compact ? 24 : 28, color: tracker.mode.color) {
                     Image(systemName: explorer.goalFraction >= 1 ? "checkmark" : tracker.mode.symbol)
                         .font(.system(size: compact ? 10 : 11, weight: .regular))
-                        .foregroundStyle(tracker.mode == .stationary && explorer.goalFraction < 1 ? Theme.dim : Theme.gold)
+                        .foregroundStyle(tracker.mode == .stationary && explorer.goalFraction < 1 ? Theme.dim : tracker.mode.color)
                 }
                 if !compact {
                     Text(tracker.hasAny ? tracker.mode.shortLabel : "Location off")
@@ -370,7 +371,7 @@ struct StatusStrip: View {
                 Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
                 if !compact {
                     HStack(spacing: 3) {
-                        Image(systemName: "flame").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.gold)
+                        Image(systemName: "flame.fill").font(.system(size: 11, weight: .regular)).foregroundStyle(Theme.streak)
                         Text("\(game.streak)").font(.system(size: 14, weight: .light)).monospacedDigit()
                             .foregroundStyle(Theme.text)
                     }
@@ -393,12 +394,13 @@ struct StatusStrip: View {
 struct GoalRing<Content: View>: View {
     var value: Double
     var size: CGFloat = 28
+    var color: Color = Theme.accent
     @ViewBuilder var content: Content
     var body: some View {
         ZStack {
             Circle().stroke(Theme.track, lineWidth: 2.5)
             Circle().trim(from: 0, to: min(1, max(0.001, value)))
-                .stroke(Theme.gold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             content
         }

@@ -9,6 +9,8 @@ struct MapScreen: View {
     @ObservedObject private var hunter = TreasureHunter.shared
     @ObservedObject private var explorer = Explorer.shared
     @ObservedObject private var trips = TripStore.shared
+    @ObservedObject private var zones = ZoneBook.shared
+    @State private var showZones = false
     @AppStorage(SettingKey.fogStyle) private var styleRaw = FogStyle.clouds.rawValue
     @State private var recenter = 0
     @State private var place = "Uncharted"
@@ -26,10 +28,11 @@ struct MapScreen: View {
             FogMapView(style: style, treasures: hunter.nearby, recenter: recenter,
                        marker: explorer.equipped(.marker),
                        effect: explorer.equipped(.effect)?.value ?? "pulse",
-                       trail: explorer.equipped(.trail)?.value ?? "gold",
+                       trail: trailStyle,
                        trailPoints: trailPoints,
                        course: tracker.location?.course ?? -1,
-                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard)
+                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard,
+                       zone: zones.current?.rect)
                 .ignoresSafeArea()
 
             // Soft dark fades so text stays readable over any map.
@@ -75,6 +78,12 @@ struct MapScreen: View {
                 if banner?.id == c.id { withAnimation(.easeInOut) { banner = nil } }
             }
         }
+        .sheet(isPresented: $showZones) {
+            ZonesView(showsClose: true)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.ground)
+                .presentationCornerRadius(30)
+        }
         .confirmationDialog("Your maps", isPresented: $showStyles, titleVisibility: .visible) {
             ForEach(explorer.ownedMaps) { s in
                 Button(s == style ? "\(s.label) ✓" : s.label) {
@@ -116,6 +125,23 @@ struct MapScreen: View {
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .glassCard(14)
                     .padding(.top, 8)
+                }
+                if let z = zones.current {
+                    Button { showZones = true } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: z.tier == .none ? "square.dashed" : "medal.fill")
+                                .font(.system(size: 11, weight: .light))
+                                .foregroundStyle(z.tier == .none ? Theme.accent : z.tier.color)
+                            Text("\(z.name) · \(Int((z.fraction * 100).rounded()))%")
+                                .font(.system(size: 12)).lineLimit(1)
+                                .foregroundStyle(Theme.text)
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .glassCard(14)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
+                    .accessibilityLabel("Zone \(z.name), \(Int(z.fraction * 100)) percent uncovered. Show zones")
                 }
             }
             .foregroundStyle(Theme.text)
@@ -182,7 +208,7 @@ struct MapScreen: View {
 
     private var expiryCard: some View {
         HStack(spacing: 12) {
-            Image(systemName: "hourglass").font(.system(size: 16, weight: .light)).foregroundStyle(Theme.gold)
+            Image(systemName: "hourglass").font(.system(size: 16, weight: .light)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(AppExpiry.expired ? "Sideload has ended" : "Reinstall soon").font(.system(size: 15)).foregroundStyle(Theme.text)
                 Text("Uncharted stops opening \(AppExpiry.untilText ?? "soon"). Your map is kept.")
@@ -191,7 +217,15 @@ struct MapScreen: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .glassCard(22, tint: Theme.gold.opacity(0.15))
+        .glassCard(22, tint: Theme.accent.opacity(0.15))
+    }
+
+    /// The equipped trail; the free one takes the color of how you're travelling.
+    private var trailStyle: String {
+        let v = explorer.equipped(.trail)?.value ?? "gold"
+        guard v == "gold" else { return v }
+        let mode = tracker.mode == .stationary ? (trips.active?.mainMode ?? .walking) : tracker.mode
+        return "mode-" + mode.rawValue
     }
 
     /// The trip you're on, ending where you are now.
