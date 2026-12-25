@@ -37,12 +37,12 @@ let palette: Palette = {
                        accent: (0.91, 0.76, 0.48), fog: (0.36, 0.37, 0.40))
     }
 }()
-func c(_ v: RGB, _ a: CGFloat = 1) -> CGColor { color(v.0, v.1, v.2, a) }
+func pc(_ v: RGB, _ a: CGFloat = 1) -> CGColor { color(v.0, v.1, v.2, a) }
 let A = palette.accent
 
 // Background: deep navy
 let bg = CGGradient(colorsSpace: space,
-                    colors: [c(palette.bg.0), c(palette.bg.1)] as CFArray,
+                    colors: [pc(palette.bg.0), pc(palette.bg.1)] as CFArray,
                     locations: [0, 1])!
 ctx.drawLinearGradient(bg, start: CGPoint(x: 0, y: s), end: CGPoint(x: s, y: 0), options: [])
 
@@ -54,12 +54,12 @@ ctx.saveGState()
 ctx.addEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
 ctx.clip()
 let sea = CGGradient(colorsSpace: space,
-                     colors: [c(palette.sea.0), c(palette.sea.1)] as CFArray,
+                     colors: [pc(palette.sea.0), pc(palette.sea.1)] as CFArray,
                      locations: [0, 1])!
 ctx.drawRadialGradient(sea, startCenter: CGPoint(x: center.x - r * 0.3, y: center.y + r * 0.3), startRadius: 0,
                        endCenter: center, endRadius: r, options: [.drawsAfterEndLocation])
 // Latitude / longitude lines
-ctx.setStrokeColor(c(A, 0.16))
+ctx.setStrokeColor(pc(A, 0.16))
 ctx.setLineWidth(3)
 for f in [-0.6, -0.3, 0.0, 0.3, 0.6] {
     let y = center.y + r * CGFloat(f)
@@ -77,7 +77,7 @@ for (dx, dy, cr, a) in [(0.25, 0.35, 0.42, 0.95), (0.55, 0.05, 0.40, 0.95), (-0.
                         (0.45, 0.55, 0.32, 0.95), (0.75, 0.40, 0.30, 0.9)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
     let c = CGPoint(x: center.x + r * dx, y: center.y + r * dy)
     let fog = CGGradient(colorsSpace: space,
-                         colors: [c(palette.fog, a * 0.9), c(palette.fog, a * 0.65), c(palette.fog, 0)] as CFArray,
+                         colors: [pc(palette.fog, a * 0.9), pc(palette.fog, a * 0.65), pc(palette.fog, 0)] as CFArray,
                          locations: [0, 0.6, 1])!
     ctx.drawRadialGradient(fog, startCenter: c, startRadius: 0, endCenter: c, endRadius: r * cr,
                            options: [])
@@ -85,12 +85,12 @@ for (dx, dy, cr, a) in [(0.25, 0.35, 0.42, 0.95), (0.55, 0.05, 0.40, 0.95), (-0.
 ctx.restoreGState()
 
 // Rim
-ctx.setStrokeColor(c(A, 0.85))
+ctx.setStrokeColor(pc(A, 0.85))
 ctx.setLineWidth(5)
 ctx.strokeEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
 
 // Trail (dashed teal) curving up into the fog
-ctx.setStrokeColor(c(A))
+ctx.setStrokeColor(pc(A))
 ctx.setLineWidth(9)
 ctx.setLineCap(.round)
 ctx.setLineDash(phase: 0, lengths: [])
@@ -103,9 +103,9 @@ ctx.setLineDash(phase: 0, lengths: [])
 
 // Gold pin at the end of the trail
 let pin = CGPoint(x: center.x + r * 0.18, y: center.y + r * 0.12)
-ctx.setFillColor(c(A, 0.18))
+ctx.setFillColor(pc(A, 0.18))
 ctx.fillEllipse(in: CGRect(x: pin.x - 70, y: pin.y - 70, width: 140, height: 140))
-ctx.setFillColor(c(A))
+ctx.setFillColor(pc(A))
 ctx.fillEllipse(in: CGRect(x: pin.x - 26, y: pin.y - 26, width: 52, height: 52))
 
 guard let image = ctx.makeImage() else { fatalError("no image") }
