@@ -21,8 +21,12 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Draw the app icon
-        run: swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png
+      - name: Draw the app icons
+        run: |
+          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png obsidian
+          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Parchment.appiconset/icon.png parchment
+          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Aurora.appiconset/icon.png aurora
+          swift scripts/make_icon.swift Uncharted/Assets.xcassets/AppIcon-Ember.appiconset/icon.png ember
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -49,6 +53,13 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Release-iphoneos/Uncharted.app Payload/
+          ls Payload/Uncharted.app/PlugIns || true
+          # Ad-hoc sign with the shared app group so the Home Screen widget can read today's progress.
+          # Sideloadly re-signs everything with your Apple ID when it installs.
+          if [ -d Payload/Uncharted.app/PlugIns/UnchartedWidgets.appex ]; then
+            codesign --force --sign - --entitlements scripts/widgets.entitlements Payload/Uncharted.app/PlugIns/UnchartedWidgets.appex
+          fi
+          codesign --force --sign - --entitlements scripts/app.entitlements Payload/Uncharted.app
           zip -qry Uncharted.ipa Payload
 
       - name: Upload Uncharted.ipa

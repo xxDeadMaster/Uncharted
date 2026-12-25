@@ -19,6 +19,12 @@ struct FogMapView: UIViewRepresentable {
     var recenter = 0
     /// For replays: show this area at the start.
     var initialRegion: MKCoordinateRegion? = nil
+    /// Your marker, its effect, and the trail behind you.
+    var marker: ShopItem? = nil
+    var effect: String = "pulse"
+    var trail: String = "gold"
+    var trailPoints: [CLLocationCoordinate2D] = []
+    var course: Double = -1
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -33,7 +39,7 @@ struct FogMapView: UIViewRepresentable {
         map.showsUserLocation = showsUser
         map.isPitchEnabled = false
         map.tintColor = TreasureIcon.gold
-        map.overrideUserInterfaceStyle = style == .treasure ? .light : .dark
+        map.overrideUserInterfaceStyle = style.lightMap ? .light : .dark
         context.coordinator.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         if let region = initialRegion {
             map.setRegion(region, animated: false)
@@ -47,9 +53,13 @@ struct FogMapView: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         let c = context.coordinator
         if c.style != style {
-            map.overrideUserInterfaceStyle = style == .treasure ? .light : .dark
+            map.overrideUserInterfaceStyle = style.lightMap ? .light : .dark
             c.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         }
+        c.marker = marker
+        c.effect = effect
+        c.updateUserView(on: map, course: course)
+        c.syncTrail(trailPoints, style: trail, on: map)
         if c.renderer?.cutoffDay != cutoffDay {
             c.renderer?.cutoffDay = cutoffDay
             c.renderer?.setNeedsDisplay()
@@ -65,6 +75,13 @@ struct FogMapView: UIViewRepresentable {
         var style: FogStyle?
         var renderer: FogRenderer?
         var recenter = 0
+        var marker: ShopItem?
+        var effect = "pulse"
+        private var shownMarker: String?
+        private var shownEffect: String?
+        private var trailLine: MKPolyline?
+        private var trailStyle = ""
+        private var trailCount = -1
         private var overlay: FogOverlay?
         private var home: CLLocationCoordinate2D?
         private var shown: [String: TreasureAnnotation] = [:]
@@ -78,7 +95,30 @@ struct FogMapView: UIViewRepresentable {
             overlay = o
             renderer = FogRenderer(overlay: o, style: style, hiddenHome: home)
             renderer?.cutoffDay = cutoff
-            map.addOverlay(o, level: .aboveLabels)
+            map.insertOverlay(o, at: 0, level: .aboveLabels)
+        }
+
+        /// Redraws the trail when it grows or its look changes. It sits above the fog.
+        func syncTrail(_ points: [CLLocationCoordinate2D], style: String, on map: MKMapView) {
+            guard points.count != trailCount || style != trailStyle else { return }
+            trailCount = points.count
+            trailStyle = style
+            if let t = trailLine { map.removeOverlay(t) }
+            trailLine = nil
+            guard points.count >= 2 else { return }
+            let line = MKPolyline(coordinates: points, count: points.count)
+            trailLine = line
+            map.addOverlay(line, level: .aboveLabels)
+        }
+
+        func updateUserView(on map: MKMapView, course: Double) {
+            guard let view = map.view(for: map.userLocation) as? ExplorerMarkerView else { return }
+            if shownMarker != marker?.id || shownEffect != effect {
+                shownMarker = marker?.id
+                shownEffect = effect
+                view.configure(marker: marker, effect: effect)
+            }
+            view.point(course: course, mapHeading: map.camera.heading)
         }
 
         func observe(_ map: MKMapView) {
@@ -106,10 +146,21 @@ struct FogMapView: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let r = renderer, overlay === self.overlay { return r }
+            if let line = overlay as? MKPolyline { return TrailStyle.renderer(for: line, style: trailStyle) }
             return MKOverlayRenderer(overlay: overlay)
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if annotation is MKUserLocation {
+                let id = "explorer"
+                let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? ExplorerMarkerView)
+                    ?? ExplorerMarkerView(annotation: annotation, reuseIdentifier: id)
+                view.annotation = annotation
+                view.configure(marker: marker, effect: effect)
+                shownMarker = marker?.id
+                shownEffect = effect
+                return view
+            }
             guard let t = annotation as? TreasureAnnotation else { return nil }
             let id = "treasure"
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: id) ?? MKAnnotationView(annotation: annotation, reuseIdentifier: id)

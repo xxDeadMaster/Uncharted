@@ -76,7 +76,7 @@ enum HistoryImporter {
             if i < points.count {
                 DispatchQueue.main.async { batch() }
             } else {
-                GameStore.shared.record(total)
+                GameStore.shared.record(total, imported: true)
                 GameStore.shared.checkBadges(force: true)
                 PlaceBook.shared.enqueueMissing()
                 done(.success(Outcome(points: points.count, newKm2: total.newKm2)))

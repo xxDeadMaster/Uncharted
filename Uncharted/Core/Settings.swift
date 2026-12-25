@@ -11,6 +11,9 @@ enum SettingKey {
     static let onboarded = "onboarded"
     static let units = "units"
     static let expiryReminder = "expiryReminder"
+    static let dailyGoal = "dailyGoalKm2"
+    static let weeklyRecap = "weeklyRecap"
+    static let liveActivity = "liveActivity"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -21,20 +24,73 @@ enum SettingKey {
             hideHome: false,
             onboarded: false,
             expiryReminder: true,
+            dailyGoal: DailyGoal.regular.km2,
+            weeklyRecap: true,
+            liveActivity: true,
             units: Locale.current.measurementSystem == .metric ? "metric" : "imperial"
         ])
     }
 }
 
+/// Map designs. The first three are the free starters; the rest are sold in the Shop.
 enum FogStyle: String, CaseIterable, Identifiable {
-    case clouds, treasure, scanner
+    case clouds, treasure, scanner, snow, ink, ocean, ember, aurora, neon, gilded
     var id: String { rawValue }
     var label: String {
         switch self {
         case .clouds: return "Smoke"
         case .treasure: return "Parchment"
         case .scanner: return "Grid"
+        case .snow: return "Snowfall"
+        case .ink: return "Ink wash"
+        case .ocean: return "Deep ocean"
+        case .ember: return "Volcanic"
+        case .aurora: return "Aurora"
+        case .neon: return "Neon city"
+        case .gilded: return "Gold leaf"
         }
+    }
+    static let starters: [FogStyle] = [.clouds, .treasure, .scanner]
+    /// Light map tiles under pale fog, dark tiles under dark fog.
+    var lightMap: Bool { self == .treasure || self == .snow || self == .ink }
+    /// Two colors for previews.
+    var swatch: [Color] {
+        switch self {
+        case .clouds: return [Color(white: 0.34), Color(white: 0.08)]
+        case .treasure: return [Color(red: 0.93, green: 0.88, blue: 0.78), Color(red: 0.62, green: 0.48, blue: 0.30)]
+        case .scanner: return [Color(red: 0.08, green: 0.085, blue: 0.10), Color(red: 0.02, green: 0.025, blue: 0.03)]
+        case .snow: return [Color(red: 0.97, green: 0.98, blue: 1.0), Color(red: 0.70, green: 0.78, blue: 0.88)]
+        case .ink: return [Color(red: 0.93, green: 0.92, blue: 0.89), Color(red: 0.35, green: 0.35, blue: 0.37)]
+        case .ocean: return [Color(red: 0.10, green: 0.30, blue: 0.48), Color(red: 0.02, green: 0.06, blue: 0.14)]
+        case .ember: return [Color(red: 0.55, green: 0.14, blue: 0.05), Color(red: 0.05, green: 0.03, blue: 0.03)]
+        case .aurora: return [Color(red: 0.20, green: 0.80, blue: 0.68), Color(red: 0.30, green: 0.12, blue: 0.50)]
+        case .neon: return [Color(red: 0.95, green: 0.20, blue: 0.70), Color(red: 0.04, green: 0.03, blue: 0.08)]
+        case .gilded: return [Color(red: 0.98, green: 0.86, blue: 0.55), Color(red: 0.55, green: 0.38, blue: 0.12)]
+        }
+    }
+}
+
+/// How much new ground counts as a good day.
+enum DailyGoal: String, CaseIterable, Identifiable {
+    case light, regular, big
+    var id: String { rawValue }
+    var km2: Double {
+        switch self {
+        case .light: return 0.05
+        case .regular: return 0.13
+        case .big: return 0.65
+        }
+    }
+    var label: String {
+        switch self {
+        case .light: return "Easy"
+        case .regular: return "Regular"
+        case .big: return "Big"
+        }
+    }
+    static var currentKm2: Double {
+        let v = UserDefaults.standard.double(forKey: SettingKey.dailyGoal)
+        return v > 0 ? v : DailyGoal.regular.km2
     }
 }
 

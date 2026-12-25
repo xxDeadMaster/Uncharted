@@ -13,32 +13,39 @@ struct OnboardingView: View {
             SmokeBackdrop().ignoresSafeArea().opacity(0.9)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
-                    ForEach(0..<3) { i in
+                    ForEach(0..<4) { i in
                         Capsule().fill(i == page ? Theme.gold : Theme.track).frame(width: i == page ? 22 : 8, height: 3)
                     }
                 }
                 .animation(.easeInOut, value: page)
                 .padding(.top, 12)
-                Spacer()
-                Group {
-                    switch page {
-                    case 0: intro
-                    case 1: permission
-                    default: always
+                if page == 1 {
+                    ExplorerPickView { page = 2 }
+                        .padding(.top, 28)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                removal: .opacity))
+                } else {
+                    Spacer()
+                    Group {
+                        switch page {
+                        case 0: intro
+                        case 2: permission
+                        default: always
+                        }
                     }
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                            removal: .opacity))
+                    Spacer()
+                    buttons
                 }
-                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                        removal: .opacity))
-                Spacer()
-                buttons
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 12)
         }
         .animation(.easeInOut(duration: 0.4), value: page)
         .onChange(of: tracker.authorization) { _, s in
-            if page == 1 && (s == .authorizedWhenInUse || s == .authorizedAlways) { page = 2 }
-            if page == 2 && s == .authorizedAlways { finish() }
+            if page == 2 && (s == .authorizedWhenInUse || s == .authorizedAlways) { page = 3 }
+            if page == 3 && s == .authorizedAlways { finish() }
         }
     }
 
@@ -55,6 +62,7 @@ struct OnboardingView: View {
                 row("car", "By car", "A wider band along the road")
                 row("airplane", "In the air", "Miles at a time")
                 row("seal", "Along the way", "Caches, badges and levels")
+                row("diamond", "Shards", "Spend what you explore in the Shop")
             }
             .padding(.top, 14)
         }
@@ -92,9 +100,9 @@ struct OnboardingView: View {
         switch page {
         case 0:
             GoldButton(title: "Begin") { page = 1 }
-        case 1:
+        case 2:
             GoldButton(title: "Allow location") {
-                if tracker.hasAny { page = 2 } else { tracker.requestPermission() }
+                if tracker.hasAny { page = 3 } else { tracker.requestPermission() }
             }
         default:
             VStack(spacing: 10) {

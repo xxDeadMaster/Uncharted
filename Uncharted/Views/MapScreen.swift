@@ -7,6 +7,8 @@ struct MapScreen: View {
     @ObservedObject private var game = GameStore.shared
     @ObservedObject private var places = PlaceBook.shared
     @ObservedObject private var hunter = TreasureHunter.shared
+    @ObservedObject private var explorer = Explorer.shared
+    @ObservedObject private var trips = TripStore.shared
     @AppStorage(SettingKey.fogStyle) private var styleRaw = FogStyle.clouds.rawValue
     @State private var recenter = 0
     @State private var place = "Uncharted"
@@ -20,7 +22,12 @@ struct MapScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            FogMapView(style: style, treasures: hunter.nearby, recenter: recenter)
+            FogMapView(style: style, treasures: hunter.nearby, recenter: recenter,
+                       marker: explorer.equipped(.marker),
+                       effect: explorer.equipped(.effect)?.value ?? "pulse",
+                       trail: explorer.equipped(.trail)?.value ?? "gold",
+                       trailPoints: trailPoints,
+                       course: tracker.location?.course ?? -1)
                 .ignoresSafeArea()
 
             // Soft dark fades so text stays readable over any map.
@@ -66,10 +73,15 @@ struct MapScreen: View {
                 if banner?.id == c.id { withAnimation(.easeInOut) { banner = nil } }
             }
         }
-        .confirmationDialog("Fog style", isPresented: $showStyles, titleVisibility: .visible) {
-            ForEach(FogStyle.allCases) { s in
-                Button(s == style ? "\(s.label) ✓" : s.label) { styleRaw = s.rawValue }
+        .confirmationDialog("Your maps", isPresented: $showStyles, titleVisibility: .visible) {
+            ForEach(explorer.ownedMaps) { s in
+                Button(s == style ? "\(s.label) ✓" : s.label) {
+                    if let item = Catalog.item("map." + s.rawValue) { explorer.equip(item) }
+                    styleRaw = s.rawValue
+                }
             }
+        } message: {
+            Text("Unlock more map designs in the Shop.")
         }
     }
 
@@ -95,7 +107,7 @@ struct MapScreen: View {
                 if let t = closestTreasure {
                     HStack(spacing: 6) {
                         Image(systemName: t.kind.symbol).font(.system(size: 11, weight: .light))
-                        Text("\(t.kind == .landmark ? t.title : (t.kind == .gem ? "Rare gem" : "Cache")) · \(hunter.distanceText(t, from: tracker.location?.coordinate))")
+                        Text("\(t.kind == .landmark ? t.title : t.kind.name) · \(hunter.distanceText(t, from: tracker.location?.coordinate))")
                             .font(.system(size: 12)).lineLimit(1)
                     }
                     .foregroundStyle(Theme.gold)
@@ -110,7 +122,7 @@ struct MapScreen: View {
             GlassGroup(spacing: 10) {
                 VStack(spacing: 10) {
                     roundButton("location", label: "Center on me") { recenter += 1 }
-                    roundButton("square.3.layers.3d", label: "Fog style") { showStyles = true }
+                    roundButton("square.3.layers.3d", label: "Map design") { showStyles = true }
                 }
             }
         }
@@ -157,6 +169,14 @@ struct MapScreen: View {
         }
         .padding(16)
         .glassCard(22, tint: Theme.gold.opacity(0.15))
+    }
+
+    /// The trip you're on, ending where you are now.
+    private var trailPoints: [CLLocationCoordinate2D] {
+        guard let t = trips.active else { return [] }
+        var pts = t.coordinates
+        if let here = tracker.location?.coordinate, tracker.mode != .stationary { pts.append(here) }
+        return pts
     }
 
     private func number(_ s: String) -> String { s.components(separatedBy: " ").first ?? s }

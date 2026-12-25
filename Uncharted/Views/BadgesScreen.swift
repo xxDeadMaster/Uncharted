@@ -43,6 +43,7 @@ struct BadgesScreen: View {
         }
         .scrollIndicators(.hidden)
         .background(AmbientBackground())
+        .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear { summary = PlaceBook.shared.summary() }
         .sheet(item: $selected) { b in
             badgeDetail(b)
@@ -60,20 +61,14 @@ struct BadgesScreen: View {
             .prefix(6).map { $0 }
     }
 
-    private func kindName(_ k: Treasure.Kind) -> String {
-        switch k {
-        case .chest: return "Cache"
-        case .gem: return "Rare gem"
-        case .landmark: return "Landmark"
-        }
-    }
+    private func kindName(_ k: Treasure.Kind) -> String { k.name }
 
     private func treasureRow(_ t: Treasure) -> some View {
         HStack(spacing: 14) {
             Emblem(symbol: t.kind.symbol, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.kind == .landmark ? t.title : kindName(t.kind)).font(.system(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
-                Text("\(hunter.distanceText(t, from: tracker.location?.coordinate)) · \(t.kind == .landmark ? "visit to collect" : "hidden in the fog")")
+                Text("\(hunter.distanceText(t, from: tracker.location?.coordinate)) · \(t.kind == .landmark ? "visit to collect" : (t.kind == .bounty ? "today only · +250 Shards" : "hidden in the fog"))")
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
             }
             Spacer()

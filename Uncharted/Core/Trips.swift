@@ -73,12 +73,14 @@ final class TripStore: ObservableObject {
             active?.points.append([c.latitude, c.longitude])
             lastPoint = c
         }
+        LiveTrip.shared.sync()
     }
 
     func finish(at c: CLLocationCoordinate2D?) {
         guard var t = active else { return }
         active = nil
         lastPoint = nil
+        LiveTrip.shared.end()
         if let c { t.points.append([c.latitude, c.longitude]) }
         // Ignore tiny wanders around the house.
         guard t.totalMeters > 300 else { return }

@@ -341,48 +341,94 @@ struct FloatingTabBar: View {
     }
 }
 
-/// Slim live status: how you're moving, today's new area and your streak.
+/// Slim live status: how you're moving inside today's goal ring, today's new area, streak and Shards.
 /// On iOS 26 it sits in the tab bar's accessory slot on every tab; before that it floats on the map.
 struct StatusStrip: View {
     var compact = false
     var onTap: () -> Void = {}
     @ObservedObject private var tracker = Tracker.shared
     @ObservedObject private var game = GameStore.shared
+    @ObservedObject private var explorer = Explorer.shared
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: compact ? 10 : 12) {
-                Image(systemName: tracker.mode.symbol)
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundStyle(tracker.mode == .stationary ? Theme.dim : Theme.gold)
-                    .frame(width: 22)
+                GoalRing(value: explorer.goalFraction, size: compact ? 24 : 28) {
+                    Image(systemName: explorer.goalFraction >= 1 ? "checkmark" : tracker.mode.symbol)
+                        .font(.system(size: compact ? 10 : 11, weight: .regular))
+                        .foregroundStyle(tracker.mode == .stationary && explorer.goalFraction < 1 ? Theme.dim : Theme.gold)
+                }
                 if !compact {
                     Text(tracker.hasAny ? tracker.mode.shortLabel : "Location off")
                         .font(.system(size: 14)).foregroundStyle(Theme.text)
                 }
                 Spacer(minLength: 4)
-                HStack(spacing: 4) {
-                    Text("+" + Units.area(game.today))
-                        .font(.system(size: 14, weight: .light)).monospacedDigit()
-                        .contentTransition(.numericText())
-                    if !compact { Text("today").font(.system(size: 12)).foregroundStyle(Theme.dim) }
-                }
-                .foregroundStyle(Theme.text)
+                Text("+" + Units.area(game.today))
+                    .font(.system(size: 14, weight: .light)).monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(Theme.text)
                 Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
-                HStack(spacing: 4) {
-                    Image(systemName: "flame").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.gold)
-                    Text("\(game.streak)").font(.system(size: 14, weight: .light)).monospacedDigit()
-                        .foregroundStyle(Theme.text)
+                if !compact {
+                    HStack(spacing: 3) {
+                        Image(systemName: "flame").font(.system(size: 12, weight: .regular)).foregroundStyle(Theme.gold)
+                        Text("\(game.streak)").font(.system(size: 14, weight: .light)).monospacedDigit()
+                            .foregroundStyle(Theme.text)
+                    }
+                    Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
                 }
+                ShardLabel(amount: explorer.state.shards, size: 14)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, compact ? 12 : 14)
             .frame(height: compact ? 36 : 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .animation(.easeOut(duration: 0.4), value: game.today)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(tracker.mode.label). \(Units.area(game.today)) uncovered today. \(game.streak)-day streak.")
+        .accessibilityLabel("\(tracker.mode.label). \(Units.area(game.today)) uncovered today, \(Int(explorer.goalFraction * 100)) percent of your goal. \(game.streak)-day streak. \(explorer.state.shards) Shards.")
+    }
+}
+
+/// A thin gold ring that fills as today's goal is met.
+struct GoalRing<Content: View>: View {
+    var value: Double
+    var size: CGFloat = 28
+    @ViewBuilder var content: Content
+    var body: some View {
+        ZStack {
+            Circle().stroke(Theme.track, lineWidth: 2.5)
+            Circle().trim(from: 0, to: min(1, max(0.001, value)))
+                .stroke(Theme.gold, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            content
+        }
+        .frame(width: size, height: size)
+        .animation(.easeOut(duration: 0.9), value: value)
+    }
+}
+
+/// The Shard mark and an amount, in gold.
+struct ShardLabel: View {
+    var amount: Int
+    var size: CGFloat = 14
+    var body: some View {
+        HStack(spacing: 4) {
+            ShardMark(size: size * 0.72)
+            Text(amount.formatted()).font(.system(size: size, weight: .light)).monospacedDigit()
+                .contentTransition(.numericText())
+        }
+        .foregroundStyle(Theme.gold)
+        .animation(.easeOut, value: amount)
+    }
+}
+
+/// The Shard: a small faceted gem.
+struct ShardMark: View {
+    var size: CGFloat = 10
+    var body: some View {
+        Image(systemName: "diamond.fill")
+            .font(.system(size: size, weight: .regular))
+            .accessibilityHidden(true)
     }
 }
 

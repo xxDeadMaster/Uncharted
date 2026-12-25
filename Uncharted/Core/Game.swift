@@ -45,7 +45,7 @@ final class GameStore: ObservableObject {
 
     // MARK: Recording
 
-    func record(_ r: RevealResult, at date: Date = Date()) {
+    func record(_ r: RevealResult, at date: Date = Date(), imported: Bool = false) {
         guard !r.isEmpty else { return }
         let gained = r.fine * 2 + r.road * 8 + r.sky * 40
         let before = level
@@ -54,10 +54,14 @@ final class GameStore: ObservableObject {
         let hour = Calendar.current.component(.hour, from: date)
         if hour < 4 { state.nightOwl = true }
         if hour >= 4 && hour < 6 { state.earlyBird = true }
+        Explorer.shared.earn(from: r, cap: imported ? 2000 : nil)
         if level > before {
-            celebrate(Celebration(title: "Level \(level)!", detail: "You're now a \(title(for: level))", symbol: "star.fill"))
+            let got = Explorer.shared.award(100 * level)
+            celebrate(Celebration(title: "Level \(level)!", detail: "You're now a \(title(for: level)) · +\(got) Shards", symbol: "star.fill"))
         }
         checkBadges()
+        Recap.scheduleSoon()
+        SharedData.publish()
         scheduleSave()
     }
 
@@ -86,13 +90,15 @@ final class GameStore: ObservableObject {
         case .chest: state.chests += 1
         case .gem: state.gems += 1
         case .landmark: state.landmarks += 1
+        case .bounty: Explorer.shared.claimBounty()
         }
-        celebrate(Celebration(title: "\(t.title) found!", detail: "+\(t.xp) XP", symbol: t.kind.symbol))
+        let got = Explorer.shared.award(t.kind.shards)
+        celebrate(Celebration(title: "\(t.title) found!", detail: "+\(t.xp) XP · +\(got) Shards", symbol: t.kind.symbol))
         checkBadges(force: true)
         scheduleSave()
     }
 
-    private func celebrate(_ c: Celebration) {
+    func celebrate(_ c: Celebration) {
         DispatchQueue.main.async { self.celebration = c }
     }
 
@@ -124,7 +130,7 @@ final class GameStore: ObservableObject {
 
     /// Days in a row with something new uncovered (today can still be in progress).
     var streak: Int {
-        let days = Set(state.dayKm2.filter { $0.value > 0 }.keys)
+        let days = Set(state.dayKm2.filter { $0.value > 0 }.keys).union(Explorer.shared.frozenDays)
         var d = Geo.dayNumber()
         if !days.contains(d) { d -= 1 }
         var n = 0
@@ -145,7 +151,8 @@ final class GameStore: ObservableObject {
             if p.current >= p.target {
                 state.badges[b.id] = Date()
                 state.xp += 100
-                celebrate(Celebration(title: "Badge: \(b.title)", detail: "\(b.detail) · +100 XP", symbol: b.symbol))
+                let got = Explorer.shared.award(100)
+                celebrate(Celebration(title: "Badge: \(b.title)", detail: "+100 XP · +\(got) Shards", symbol: b.symbol))
             }
         }
     }
@@ -227,12 +234,29 @@ struct Badge: Identifiable {
 // MARK: - Treasures
 
 struct Treasure: Identifiable, Equatable {
-    enum Kind: String { case chest, gem, landmark
+    enum Kind: String { case chest, gem, landmark, bounty
         var symbol: String {
             switch self {
             case .chest: return "shippingbox.fill"
             case .gem: return "diamond.fill"
             case .landmark: return "building.columns.fill"
+            case .bounty: return "scope"
+            }
+        }
+        var name: String {
+            switch self {
+            case .chest: return "Cache"
+            case .gem: return "Rare gem"
+            case .landmark: return "Landmark"
+            case .bounty: return "Daily bounty"
+            }
+        }
+        var shards: Int {
+            switch self {
+            case .chest: return 150
+            case .gem: return 500
+            case .landmark: return 200
+            case .bounty: return 250
             }
         }
     }
@@ -263,7 +287,7 @@ final class TreasureHunter: ObservableObject {
         let z = 15
         let p = MKMapPoint(c)
         let size = Geo.cellSize(z)
-        let reach = 3500 * MKMapPointsPerMeterAtLatitude(c.latitude)
+        let reach = (Explorer.shared.radarActive ? 7000 : 3500) * MKMapPointsPerMeterAtLatitude(c.latitude)
         let x0 = Int((p.x - reach) / size), x1 = Int((p.x + reach) / size)
         let y0 = Int((p.y - reach) / size), y1 = Int((p.y + reach) / size)
         for x in stride(from: x0, through: x1, by: 1) {
@@ -281,6 +305,7 @@ final class TreasureHunter: ObservableObject {
                                      xp: kind == .gem ? 800 : 150))
             }
         }
+        if let b = Explorer.shared.bounty(near: c), !GameStore.shared.isCollected(b.id) { list.append(b) }
         nearby = list + landmarks.filter { !GameStore.shared.isCollected($0.id) }
         if lastLandmarkCenter == nil || lastLandmarkCenter!.distance(to: c) > 3000 { findLandmarks(c) }
     }
@@ -312,7 +337,7 @@ final class TreasureHunter: ObservableObject {
     func collect(at c: CLLocationCoordinate2D, mode: TravelMode) {
         guard mode != .flying else { return }
         let reach: Double = mode == .driving ? 90 : 60
-        for t in nearby where t.coordinate.distance(to: c) <= (t.kind == .landmark ? max(reach, 150) : reach) {
+        for t in nearby where t.coordinate.distance(to: c) <= (t.kind == .landmark || t.kind == .bounty ? max(reach, 120) : reach) {
             GameStore.shared.collect(t)
         }
         nearby.removeAll { GameStore.shared.isCollected($0.id) }

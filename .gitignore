@@ -5,3 +5,5 @@ Payload/
 Uncharted/Info.plist
 Uncharted/Assets.xcassets/AppIcon.appiconset/icon.png
 .DS_Store
+Uncharted/Assets.xcassets/AppIcon-*.appiconset/icon.png
+UnchartedWidgets/Info.plist

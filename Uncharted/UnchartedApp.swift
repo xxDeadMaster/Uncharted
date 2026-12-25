@@ -21,11 +21,18 @@ struct UnchartedApp: App {
                 FogStore.shared.save()
                 GameStore.shared.save()
                 TripStore.shared.save()
+                Explorer.shared.save()
+                Recap.schedule()
+                SharedData.publish(force: true)
             }
             if newPhase == .active {
                 AppExpiry.scheduleReminders()
                 Tracker.shared.start()
                 PlaceBook.shared.enqueueMissing()
+                Explorer.shared.applyFreezes()
+                Recap.schedule()
+                LiveTrip.shared.sync(force: true)
+                SharedData.publish(force: true)
             }
         }
     }
@@ -33,23 +40,33 @@ struct UnchartedApp: App {
 
 struct RootView: View {
     @AppStorage(SettingKey.onboarded) private var onboarded = false
+    @ObservedObject private var explorer = Explorer.shared
     @State private var tab = 0
 
     private let tabs: [(symbol: String, label: String)] = [
         ("map", "Map"), ("point.topleft.down.to.point.bottomright.curvepath", "Trips"),
-        ("seal", "Badges"), ("globe.americas", "Explored")
+        ("bag", "Shop"), ("person.crop.circle", "Profile")
     ]
 
     var body: some View {
         if !onboarded {
             OnboardingView { withAnimation(.easeInOut(duration: 0.5)) { onboarded = true } }
-        } else if #available(iOS 26.0, *) {
+        } else {
+            tabsView
+                .fullScreenCover(isPresented: Binding(get: { !explorer.state.picked }, set: { _ in })) {
+                    ExplorerPickCover { }
+                }
+        }
+    }
+
+    @ViewBuilder private var tabsView: some View {
+        if #available(iOS 26.0, *) {
             // Apple's own Liquid Glass tab bar: floats, shrinks while you scroll, with the live status above it.
             TabView(selection: $tab) {
                 Tab("Map", systemImage: "map", value: 0) { MapScreen() }
                 Tab("Trips", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: 1) { TripsScreen() }
-                Tab("Badges", systemImage: "seal", value: 2) { BadgesScreen() }
-                Tab("Explored", systemImage: "globe.americas", value: 3) { ExploredScreen() }
+                Tab("Shop", systemImage: "bag", value: 2) { ShopScreen() }
+                Tab("Profile", systemImage: "person.crop.circle", value: 3) { ProfileScreen() }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .tabViewBottomAccessory {
@@ -63,8 +80,8 @@ struct RootView: View {
                 ZStack {
                     MapScreen().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
                     TripsScreen().opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
-                    BadgesScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
-                    ExploredScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
+                    ShopScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
+                    ProfileScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
                 }
                 .animation(.easeInOut(duration: 0.2), value: tab)
                 FloatingTabBar(selection: $tab, items: tabs)

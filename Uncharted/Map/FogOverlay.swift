@@ -46,9 +46,14 @@ final class FogRenderer: MKOverlayRenderer {
         let shapes = collectShapes(snap, in: area, displayZ: displayZ, cutoff: cutoff)
         guard !shapes.isEmpty else { return }
 
-        switch style {
-        case .clouds:
-            // Soft-edged holes.
+        let look = style.look
+        switch look.hole {
+        case .soft:
+            // Soft-edged holes, with an optional glow first.
+            if let rim = look.rim {
+                ctx.setFillColor(rim)
+                for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.95, jitter: false)) }
+            }
             ctx.setBlendMode(.destinationOut)
             let colors = [CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 0)] as CFArray
             guard let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceGray(), colors: colors,
@@ -58,16 +63,20 @@ final class FogRenderer: MKOverlayRenderer {
                 ctx.drawRadialGradient(grad, startCenter: c, startRadius: 0, endCenter: c,
                                        endRadius: s.rect.width * 1.0, options: [])
             }
-        case .treasure:
+        case .ragged:
             // Burnt edge, then a ragged hole.
-            ctx.setFillColor(CGColor(red: 0.24, green: 0.15, blue: 0.07, alpha: 0.75))
-            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.82, jitter: true)) }
+            if let rim = look.rim {
+                ctx.setFillColor(rim)
+                for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.82, jitter: true)) }
+            }
             ctx.setBlendMode(.clear)
             for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.74, jitter: true)) }
-        case .scanner:
+        case .clean:
             // Glowing rim, then a clean hole.
-            ctx.setFillColor(CGColor(red: 0.91, green: 0.76, blue: 0.48, alpha: 0.30))
-            for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.80, jitter: false).insetBy(dx: -1.5 * pt, dy: -1.5 * pt)) }
+            if let rim = look.rim {
+                ctx.setFillColor(rim)
+                for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.80, jitter: false).insetBy(dx: -1.5 * pt, dy: -1.5 * pt)) }
+            }
             ctx.setBlendMode(.clear)
             for s in shapes { ctx.fillEllipse(in: circle(s.rect, 0.74, jitter: false)) }
         }
@@ -152,20 +161,13 @@ final class FogRenderer: MKOverlayRenderer {
     // MARK: The fog itself
 
     private func drawFog(_ ctx: CGContext, _ r: CGRect, pt: Double) {
-        switch style {
-        case .clouds:
-            ctx.setFillColor(CGColor(red: 0.085, green: 0.09, blue: 0.105, alpha: 1))
-            ctx.fill(r)
-            tile(ctx, FogTextures.clouds, r, tilePoints: 420 * pt)
-        case .treasure:
-            ctx.setFillColor(CGColor(red: 0.88, green: 0.82, blue: 0.70, alpha: 1))
-            ctx.fill(r)
-            tile(ctx, FogTextures.paper, r, tilePoints: 260 * pt)
-        case .scanner:
-            ctx.setFillColor(CGColor(red: 0.030, green: 0.034, blue: 0.044, alpha: 1))
-            ctx.fill(r)
-            let step = 24 * pt
-            ctx.setStrokeColor(CGColor(red: 0.91, green: 0.76, blue: 0.48, alpha: 0.13))
+        let look = style.look
+        ctx.setFillColor(look.base)
+        ctx.fill(r)
+        if let tex = look.texture { tile(ctx, tex, r, tilePoints: look.tile * pt) }
+        if let grid = look.grid {
+            let step = look.gridStep * pt
+            ctx.setStrokeColor(grid)
             ctx.setLineWidth(pt)
             var x = floor(r.minX / step) * step
             while x <= r.maxX { ctx.move(to: CGPoint(x: x, y: r.minY)); ctx.addLine(to: CGPoint(x: x, y: r.maxY)); x += step }
@@ -195,6 +197,19 @@ enum FogTextures {
     static let paper: CGImage? = make(frequency: 3, colors: (CIColor(red: 0.95, green: 0.91, blue: 0.82, alpha: 0.9),
                                                              CIColor(red: 0.74, green: 0.63, blue: 0.46, alpha: 0.55)))
 
+    static let aurora: CGImage? = make(frequency: 4, colors: (CIColor(red: 0.20, green: 0.78, blue: 0.66, alpha: 0.55),
+                                                              CIColor(red: 0.22, green: 0.08, blue: 0.38, alpha: 0.65)))
+    static let ink: CGImage? = make(frequency: 5, colors: (CIColor(red: 0.36, green: 0.36, blue: 0.38, alpha: 0.55),
+                                                           CIColor(red: 0.92, green: 0.91, blue: 0.88, alpha: 0.2)))
+    static let snow: CGImage? = make(frequency: 7, colors: (CIColor(red: 1, green: 1, blue: 1, alpha: 0.9),
+                                                            CIColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.5)))
+    static let ember: CGImage? = make(frequency: 5, colors: (CIColor(red: 0.62, green: 0.16, blue: 0.05, alpha: 0.55),
+                                                             CIColor(red: 0.04, green: 0.03, blue: 0.03, alpha: 0.4)))
+    static let ocean: CGImage? = make(frequency: 4, colors: (CIColor(red: 0.12, green: 0.36, blue: 0.56, alpha: 0.6),
+                                                             CIColor(red: 0.01, green: 0.04, blue: 0.10, alpha: 0.5)))
+    static let gilded: CGImage? = make(frequency: 6, colors: (CIColor(red: 1.0, green: 0.90, blue: 0.62, alpha: 0.85),
+                                                              CIColor(red: 0.58, green: 0.40, blue: 0.13, alpha: 0.7)))
+
     /// Blurred random noise, wrapped so the edges match, coloured between two tones.
     private static func make(frequency: Double, colors: (CIColor, CIColor)) -> CGImage? {
         let size = 256.0
@@ -215,5 +230,45 @@ enum FogTextures {
                                                                           kCIInputContrastKey: 3.2])
         let toned = mono.applyingFilter("CIFalseColor", parameters: ["inputColor0": colors.1, "inputColor1": colors.0])
         return CIContext().createCGImage(toned, from: CGRect(x: 0, y: 0, width: size, height: size))
+    }
+}
+
+/// How each map design paints its fog and cuts its holes.
+struct FogLook {
+    enum Hole { case soft, ragged, clean }
+    var base: CGColor
+    var texture: CGImage?
+    var tile: Double = 420
+    var grid: CGColor?
+    var gridStep: Double = 24
+    var hole: Hole
+    var rim: CGColor?
+}
+
+extension FogStyle {
+    var look: FogLook {
+        func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(red: r, green: g, blue: b, alpha: a) }
+        switch self {
+        case .clouds:
+            return FogLook(base: c(0.085, 0.09, 0.105), texture: FogTextures.clouds, hole: .soft)
+        case .treasure:
+            return FogLook(base: c(0.88, 0.82, 0.70), texture: FogTextures.paper, tile: 260, hole: .ragged, rim: c(0.24, 0.15, 0.07, 0.75))
+        case .scanner:
+            return FogLook(base: c(0.030, 0.034, 0.044), grid: c(0.91, 0.76, 0.48, 0.13), hole: .clean, rim: c(0.91, 0.76, 0.48, 0.30))
+        case .snow:
+            return FogLook(base: c(0.90, 0.93, 0.97), texture: FogTextures.snow, tile: 300, hole: .soft)
+        case .ink:
+            return FogLook(base: c(0.91, 0.90, 0.87), texture: FogTextures.ink, tile: 360, hole: .ragged, rim: c(0.18, 0.18, 0.20, 0.55))
+        case .ocean:
+            return FogLook(base: c(0.03, 0.08, 0.16), texture: FogTextures.ocean, tile: 460, hole: .soft, rim: c(0.35, 0.80, 0.95, 0.10))
+        case .ember:
+            return FogLook(base: c(0.05, 0.035, 0.035), texture: FogTextures.ember, tile: 380, hole: .clean, rim: c(1.0, 0.45, 0.12, 0.55))
+        case .aurora:
+            return FogLook(base: c(0.05, 0.05, 0.12), texture: FogTextures.aurora, tile: 520, hole: .soft, rim: c(0.35, 0.95, 0.80, 0.12))
+        case .neon:
+            return FogLook(base: c(0.03, 0.025, 0.06), grid: c(0.95, 0.20, 0.70, 0.18), gridStep: 30, hole: .clean, rim: c(0.25, 0.90, 1.0, 0.55))
+        case .gilded:
+            return FogLook(base: c(0.80, 0.62, 0.28), texture: FogTextures.gilded, tile: 300, hole: .ragged, rim: c(0.35, 0.22, 0.05, 0.7))
+        }
     }
 }

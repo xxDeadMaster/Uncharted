@@ -36,19 +36,10 @@ struct ExploredScreen: View {
     @State private var lastSummary = Date.distantPast
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 14) {
-                    ScreenHeader(caps: "Your world", title: "Explored") {
-                        NavigationLink { SettingsScreen() } label: {
-                            Image(systemName: "gearshape")
-                                .font(.system(size: 18, weight: .light))
-                                .foregroundStyle(Theme.text)
-                                .frame(width: 44, height: 44)
-                                .panel(22)
-                        }
-                        .accessibilityLabel("Settings")
-                    }
+                    ScreenHeader(caps: "Your world", title: "Explored")
                     levelCard
                     uncoveredCard
                     stats
@@ -60,7 +51,7 @@ struct ExploredScreen: View {
             }
             .scrollIndicators(.hidden)
             .background(AmbientBackground())
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .fullScreenCover(isPresented: $showReplay) { ReplayView() }
             .onAppear { summary = places.summary() }
             .onChange(of: places.places.count) { _, _ in summary = places.summary() }
