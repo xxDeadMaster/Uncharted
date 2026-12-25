@@ -37,6 +37,10 @@ struct MapScreen: View {
                        allZones: showAllZones ? zones.zones : [])
                 .ignoresSafeArea()
 
+            if style == .snow {
+                Snowfall().ignoresSafeArea()
+            }
+
             // Soft dark fades so text stays readable over any map.
             VStack(spacing: 0) {
                 LinearGradient(colors: [Theme.ground.opacity(0.85), .clear], startPoint: .top, endPoint: .bottom).frame(height: 220)

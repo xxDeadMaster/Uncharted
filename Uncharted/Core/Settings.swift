@@ -57,14 +57,14 @@ enum FogStyle: String, CaseIterable, Identifiable {
     }
     static let starters: [FogStyle] = [.clouds, .treasure, .scanner]
     /// Light map tiles under pale fog, dark tiles under dark fog.
-    var lightMap: Bool { self == .treasure || self == .snow || self == .ink || self == .blossom }
+    var lightMap: Bool { self == .treasure || self == .ink || self == .blossom }
     /// Two colors for previews.
     var swatch: [Color] {
         switch self {
         case .clouds: return [Color(white: 0.34), Color(white: 0.08)]
         case .treasure: return [Color(red: 0.93, green: 0.88, blue: 0.78), Color(red: 0.62, green: 0.48, blue: 0.30)]
         case .scanner: return [Color(red: 0.08, green: 0.085, blue: 0.10), Color(red: 0.02, green: 0.025, blue: 0.03)]
-        case .snow: return [Color(red: 0.97, green: 0.98, blue: 1.0), Color(red: 0.70, green: 0.78, blue: 0.88)]
+        case .snow: return [Color(red: 0.66, green: 0.72, blue: 0.82), Color(red: 0.36, green: 0.42, blue: 0.53)]
         case .ink: return [Color(red: 0.93, green: 0.92, blue: 0.89), Color(red: 0.35, green: 0.35, blue: 0.37)]
         case .ocean: return [Color(red: 0.10, green: 0.30, blue: 0.48), Color(red: 0.02, green: 0.06, blue: 0.14)]
         case .ember: return [Color(red: 0.55, green: 0.14, blue: 0.05), Color(red: 0.05, green: 0.03, blue: 0.03)]

@@ -201,8 +201,8 @@ enum FogTextures {
                                                               CIColor(red: 0.22, green: 0.08, blue: 0.38, alpha: 0.65)))
     static let ink: CGImage? = make(frequency: 5, colors: (CIColor(red: 0.36, green: 0.36, blue: 0.38, alpha: 0.55),
                                                            CIColor(red: 0.92, green: 0.91, blue: 0.88, alpha: 0.2)))
-    static let snow: CGImage? = make(frequency: 7, colors: (CIColor(red: 1, green: 1, blue: 1, alpha: 0.9),
-                                                            CIColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.5)))
+    /// Snow: fine drifts with tiny sparkles, not puffy clouds.
+    static let snow: CGImage? = snowTexture()
     static let ember: CGImage? = make(frequency: 5, colors: (CIColor(red: 0.62, green: 0.16, blue: 0.05, alpha: 0.55),
                                                              CIColor(red: 0.04, green: 0.03, blue: 0.03, alpha: 0.4)))
     static let ocean: CGImage? = make(frequency: 4, colors: (CIColor(red: 0.12, green: 0.36, blue: 0.56, alpha: 0.6),
@@ -214,6 +214,27 @@ enum FogTextures {
                                                                CIColor(red: 0.05, green: 0.02, blue: 0.08, alpha: 0.55)))
     static let blossom: CGImage? = make(frequency: 6, colors: (CIColor(red: 1.0, green: 0.93, blue: 0.96, alpha: 0.9),
                                                                CIColor(red: 0.95, green: 0.62, blue: 0.75, alpha: 0.55)))
+
+    private static func snowTexture() -> CGImage? {
+        let size = 256.0
+        let rect = CGRect(x: 0, y: 0, width: size, height: size)
+        guard let noise = CIFilter(name: "CIRandomGenerator")?.outputImage else { return nil }
+        // Gentle drifts: a light blur of the noise, low contrast, cool tones.
+        guard let drifts = make(frequency: 22, colors: (CIColor(red: 0.80, green: 0.85, blue: 0.93, alpha: 0.35),
+                                                        CIColor(red: 0.36, green: 0.42, blue: 0.53, alpha: 0.35))) else { return nil }
+        // Sparkles: keep only the brightest specks of raw noise.
+        // One noise channel (evenly spread 0…1), then a steep curve so only values above ~0.98 light up (~1–2% of pixels).
+        let red = CIVector(x: 1, y: 0, z: 0, w: 0)
+        let specks = noise.cropped(to: rect)
+            .applyingFilter("CIColorMatrix", parameters: ["inputRVector": red, "inputGVector": red, "inputBVector": red,
+                                                          "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1)])
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0, kCIInputBrightnessKey: -0.4867, kCIInputContrastKey: 60])
+            .applyingFilter("CIMaskToAlpha")
+        let white = CIImage(color: CIColor(red: 1, green: 1, blue: 1, alpha: 0.85)).cropped(to: rect)
+        let sparkle = white.applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: specks])
+        let combined = sparkle.composited(over: CIImage(cgImage: drifts))
+        return CIContext().createCGImage(combined, from: rect)
+    }
 
     /// Blurred random noise, wrapped so the edges match, coloured between two tones.
     private static func make(frequency: Double, colors: (CIColor, CIColor)) -> CGImage? {
@@ -261,7 +282,7 @@ extension FogStyle {
         case .scanner:
             return FogLook(base: c(0.030, 0.034, 0.044), grid: c(0.91, 0.76, 0.48, 0.13), hole: .clean, rim: c(0.91, 0.76, 0.48, 0.30))
         case .snow:
-            return FogLook(base: c(0.90, 0.93, 0.97), texture: FogTextures.snow, tile: 300, hole: .soft)
+            return FogLook(base: c(0.47, 0.53, 0.63), texture: FogTextures.snow, tile: 200, hole: .soft, rim: c(0.85, 0.92, 1.0, 0.10))
         case .ink:
             return FogLook(base: c(0.91, 0.90, 0.87), texture: FogTextures.ink, tile: 360, hole: .ragged, rim: c(0.18, 0.18, 0.20, 0.55))
         case .ocean:

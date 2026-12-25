@@ -131,7 +131,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.5")
+                Text("Uncharted 1.5.1")
             }
             .listRowBackground(Theme.surface)
         }
