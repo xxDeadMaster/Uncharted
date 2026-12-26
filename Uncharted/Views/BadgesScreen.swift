@@ -48,7 +48,7 @@ struct BadgesScreen: View {
         .sheet(item: $selected) { b in
             badgeDetail(b)
                 .presentationDetents([.height(340)])
-                .presentationBackground(Theme.surface)
+                .presentationBackground { AmbientBackground() }
                 .presentationCornerRadius(28)
         }
     }

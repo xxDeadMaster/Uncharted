@@ -125,7 +125,7 @@ struct TripDetail: View {
                     if let e = trip.coordinates.last { Marker("End", systemImage: "flag.checkered", coordinate: e).tint(Theme.accent) }
                 }
                 .mapStyle(.standard(emphasis: .muted))
-                .environment(\.colorScheme, .dark)
+                .environment(\.colorScheme, .light)
                 .frame(height: 280)
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))

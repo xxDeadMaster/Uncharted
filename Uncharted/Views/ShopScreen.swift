@@ -24,14 +24,14 @@ struct ShopScreen: View {
                 earnHint
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 30)
+            .padding(.bottom, 110)
         }
         .scrollIndicators(.hidden)
         .background(AmbientBackground())
         .sheet(item: $selected) { item in
             ItemSheet(item: item)
                 .presentationDetents([.height(470)])
-                .presentationBackground(Theme.surface)
+                .presentationBackground { AmbientBackground() }
                 .presentationCornerRadius(30)
         }
         .sensoryFeedback(.selection, trigger: kind)

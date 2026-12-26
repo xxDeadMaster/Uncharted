@@ -50,7 +50,7 @@ struct ProfileScreen: View {
                     .panel()
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 30)
+                .padding(.bottom, 110)
             }
             .scrollIndicators(.hidden)
             .background(AmbientBackground())
@@ -58,7 +58,7 @@ struct ProfileScreen: View {
             .sheet(item: $locker) { kind in
                 LockerSheet(kind: kind)
                     .presentationDetents([.medium, .large])
-                    .presentationBackground(Theme.surface)
+                    .presentationBackground { AmbientBackground() }
                     .presentationCornerRadius(30)
             }
             .fullScreenCover(isPresented: $sharing) { ShareCardSheet() }

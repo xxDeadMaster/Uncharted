@@ -205,8 +205,9 @@ final class FogRenderer: MKOverlayRenderer {
 /// Seamless textures for the fog, made once from random noise.
 enum FogTextures {
     /// Smoke: charcoal wisps.
-    static let clouds: CGImage? = make(frequency: 6, colors: (CIColor(red: 0.30, green: 0.31, blue: 0.34, alpha: 0.85),
-                                                              CIColor(red: 0.05, green: 0.055, blue: 0.065, alpha: 0.6)))
+    /// Smoke: sepia smoke, like a charcoal smudge on old paper.
+    static let clouds: CGImage? = make(frequency: 6, colors: (CIColor(red: 0.72, green: 0.64, blue: 0.53, alpha: 0.75),
+                                                              CIColor(red: 0.36, green: 0.29, blue: 0.22, alpha: 0.55)))
     /// Parchment: warm paper grain.
     static let paper: CGImage? = make(frequency: 3, colors: (CIColor(red: 0.95, green: 0.91, blue: 0.82, alpha: 0.9),
                                                              CIColor(red: 0.74, green: 0.63, blue: 0.46, alpha: 0.55)))
@@ -298,12 +299,12 @@ extension FogStyle {
         func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(red: r, green: g, blue: b, alpha: a) }
         switch self {
         case .clouds:
-            return FogLook(base: c(0.085, 0.09, 0.105), texture: FogTextures.clouds, hole: .soft)
+            return FogLook(base: c(0.55, 0.47, 0.38), texture: FogTextures.clouds, hole: .soft)
         case .treasure:
             return FogLook(base: c(0.902, 0.839, 0.706), texture: FogTextures.paper, tile: 260, hatch: c(0.42, 0.30, 0.20, 0.30),
                            hole: .ragged, rim: c(0.42, 0.30, 0.20, 0.35))
         case .scanner:
-            return FogLook(base: c(0.030, 0.034, 0.044), grid: c(0.91, 0.76, 0.48, 0.13), hole: .clean, rim: c(0.91, 0.76, 0.48, 0.30))
+            return FogLook(base: c(0.86, 0.79, 0.65), grid: c(0.36, 0.26, 0.17, 0.28), hole: .clean, rim: c(0.36, 0.26, 0.17, 0.45))
         case .snow:
             return FogLook(base: c(0.47, 0.53, 0.63), texture: FogTextures.snow, tile: 200, hole: .soft, rim: c(0.85, 0.92, 1.0, 0.10))
         case .ink:

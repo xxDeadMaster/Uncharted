@@ -80,7 +80,7 @@ struct MapScreen: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 6)
-            .padding(.bottom, 14)
+            .padding(.bottom, Self.nativeTabs ? 8 : 84)
         }
         .onAppear { refreshCity() }
         .onChange(of: fog.revision) { _, _ in
@@ -281,7 +281,10 @@ struct MapScreen: View {
         .accessibilityLabel(label)
     }
 
-    static var nativeTabs: Bool { false }
+    static var nativeTabs: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
 
     // MARK: Cards
 

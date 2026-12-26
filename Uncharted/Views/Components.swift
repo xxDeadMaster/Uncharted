@@ -1,65 +1,86 @@
 import SwiftUI
 import CoreImage
 
-// MARK: - Paper cards
+// MARK: - Paper and glass
 
-/// A card in the journal: cream paper, an ink border and a small printed shadow.
-struct JournalCard: ViewModifier {
-    var radius: CGFloat = 10
-    var tint: Color? = nil
-    var opacity: Double = 1
+/// Content sits on paper slips stuck onto the page: lighter paper, a thin brown edge, a soft shadow.
+struct PaperSlip: ViewModifier {
+    var radius: CGFloat = 6
     func body(content: Content) -> some View {
-        let r = min(radius, 12)
+        let r = min(radius, 8)
         content
             .background {
                 RoundedRectangle(cornerRadius: r, style: .continuous)
-                    .fill(Theme.surface.opacity(opacity))
-                    .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).fill((tint ?? .clear).opacity(0.14)))
+                    .fill(Theme.surface.opacity(0.74))
+                    .shadow(color: Theme.line.opacity(0.18), radius: 2, x: 0, y: 1)
             }
-            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5))
-            .background(RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.line).offset(x: 3, y: 3))
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(Theme.line.opacity(0.32), lineWidth: 1))
+    }
+}
+
+/// Controls are Apple's Liquid Glass (iOS 26), warmed slightly by the paper underneath.
+/// Before iOS 26: a frosted material with a bright edge.
+struct GlassPanel: ViewModifier {
+    var radius: CGFloat = 24
+    var interactive = false
+    var tint: Color? = nil
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(glass, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            content
+                .background {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).fill((tint ?? Theme.surface).opacity(0.35)))
+                        .shadow(color: Theme.line.opacity(0.18), radius: 10, y: 4)
+                }
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.7), lineWidth: 1))
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private var glass: Glass {
+        var g = Glass.regular.tint((tint ?? Theme.surface).opacity(tint == nil ? 0.25 : 0.35))
+        if interactive { g = g.interactive() }
+        return g
     }
 }
 
 extension View {
-    /// Floating card (used over the map). Same paper look as panels.
-    func glassCard(_ radius: CGFloat = 24, opacity: Double = 0.97, interactive: Bool = false, tint: Color? = nil) -> some View {
-        modifier(JournalCard(radius: radius, tint: tint, opacity: max(opacity, 0.94)))
+    /// Liquid Glass, for things you tap or that float over the map.
+    func glassCard(_ radius: CGFloat = 24, opacity: Double = 0.62, interactive: Bool = false, tint: Color? = nil) -> some View {
+        modifier(GlassPanel(radius: radius, interactive: interactive, tint: tint))
     }
-    func panel(_ radius: CGFloat = 22) -> some View { modifier(JournalCard(radius: radius)) }
+    /// A paper slip, for content.
+    func panel(_ radius: CGFloat = 22) -> some View { modifier(PaperSlip(radius: radius)) }
 }
 
-/// Kept for layout compatibility; paper cards don't need grouping.
+/// Lets neighbouring glass shapes melt together on iOS 26.
 struct GlassGroup<Content: View>: View {
     var spacing: CGFloat = 12
     @ViewBuilder var content: Content
-    var body: some View { content }
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
 }
 
-/// A faint paper grain, drawn once.
-enum PaperGrain {
-    static let image: CGImage? = {
-        guard let noise = CIFilter(name: "CIRandomGenerator")?.outputImage else { return nil }
-        let rect = CGRect(x: 0, y: 0, width: 256, height: 256)
-        let tinted = noise.cropped(to: rect).applyingFilter("CIColorMatrix", parameters: [
-            "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
-            "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
-            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
-            "inputAVector": CIVector(x: 0.07, y: 0, z: 0, w: 0),
-            "inputBiasVector": CIVector(x: 0.42, y: 0.32, z: 0.2, w: 0)])
-        return CIContext().createCGImage(tinted, from: rect)
-    }()
-}
-
-/// The journal page behind every screen: paper with a faint grain.
+/// The page behind every screen: an old, yellowed sheet of paper with darker edges, stains and fold lines.
 struct AmbientBackground: View {
     var body: some View {
-        ZStack {
-            Theme.ground
-            if let img = PaperGrain.image {
-                Image(decorative: img, scale: 2).resizable(resizingMode: .tile)
-            }
+        GeometryReader { g in
+            Image("Paper")
+                .resizable()
+                .scaledToFill()
+                .frame(width: g.size.width, height: g.size.height)
+                .clipped()
         }
+        .background(Theme.ground)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -188,12 +209,14 @@ struct Emblem: View {
     var size: CGFloat = 44
     var tint: Color = Theme.accent
     var body: some View {
+        // An engraved medallion: paper disc, a double ink ring, the symbol in ink.
         Image(systemName: symbol)
             .font(.system(size: size * 0.38, weight: .regular))
-            .foregroundStyle(lit ? tint : Theme.dim.opacity(0.6))
+            .foregroundStyle(lit ? tint : Theme.dim.opacity(0.55))
             .frame(width: size, height: size)
-            .background(Circle().fill(lit ? tint.opacity(0.14) : Theme.raised))
-            .overlay(Circle().strokeBorder(lit ? tint.opacity(0.45) : Theme.hairline, lineWidth: 1))
+            .background(Circle().fill(lit ? Theme.surface.opacity(0.85) : Theme.raised.opacity(0.5)))
+            .overlay(Circle().strokeBorder(lit ? Theme.line.opacity(0.8) : Theme.line.opacity(0.25), lineWidth: 1.4))
+            .overlay(Circle().strokeBorder(lit ? Theme.line.opacity(0.5) : Theme.line.opacity(0.15), lineWidth: 0.8).padding(size * 0.08))
     }
 }
 
@@ -217,17 +240,24 @@ struct GoldButton: View {
 }
 
 extension View {
-    /// Main button: rust-red ink block with a printed shadow.
-    func goldGlass() -> some View {
-        self.background {
-            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent)
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5))
+    /// Main button: rust-tinted Liquid Glass (solid rust before iOS 26).
+    @ViewBuilder func goldGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.tint(Theme.accent).interactive(), in: Capsule())
+        } else {
+            self.background(Theme.accent, in: Capsule())
         }
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.line).offset(x: 3, y: 3))
     }
 
-    /// Second button: a paper card.
-    func clearGlass() -> some View { modifier(JournalCard(radius: 8)) }
+    /// Second button: clear Liquid Glass (frosted before iOS 26).
+    @ViewBuilder func clearGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            self.background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1))
+        }
+    }
 }
 
 /// Secondary button: hairline capsule.
@@ -291,47 +321,43 @@ struct CelebrationBanner: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .glassCard(10)
-        .rotationEffect(.degrees(-0.6))
+        .glassCard(22)
     }
 }
 
-/// The journal's tab bar: words in serif along the bottom, the current one underlined in rust.
+/// Floating glass tab bar for iPhones before iOS 26 (iOS 26 uses Apple's own).
 struct FloatingTabBar: View {
     @Binding var selection: Int
     let items: [(symbol: String, label: String)]
-
     var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(Theme.line).frame(height: 1.5)
-            HStack(spacing: 0) {
-                ForEach(items.indices, id: \.self) { i in
-                    let on = selection == i
-                    Button {
-                        if selection != i {
-                            UISelectionFeedbackGenerator().selectionChanged()
-                            selection = i
-                        }
-                    } label: {
-                        VStack(spacing: 4) {
-                            Text(items[i].label)
-                                .font(.system(size: 15, weight: on ? .semibold : .regular, design: .serif))
-                                .foregroundStyle(on ? Theme.accent : Theme.dim)
-                            Rectangle().fill(on ? Theme.accent : .clear).frame(height: 2).padding(.horizontal, 6)
-                        }
-                        .fixedSize()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 12)
-                        .contentShape(Rectangle())
+        HStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { i in
+                let on = selection == i
+                Button {
+                    if selection != i {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        selection = i
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(items[i].label)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: items[i].symbol).font(.system(size: 19, weight: on ? .semibold : .regular))
+                        Text(items[i].label).font(.system(size: 10, weight: on ? .semibold : .medium))
+                    }
+                    .foregroundStyle(on ? Theme.accent : Theme.text)
+                    .padding(.vertical, 6).padding(.horizontal, 8)
+                    .background(Capsule().fill(on ? Theme.accent.opacity(0.14) : .clear))
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(items[i].label)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
-            .padding(.bottom, 4)
         }
-        .background(Theme.raised.opacity(0.75).background(Theme.ground).ignoresSafeArea(edges: .bottom))
+        .padding(.horizontal, 8)
+        .frame(height: 64)
+        .glassCard(32)
+        .padding(.horizontal, 14)
     }
 }
 

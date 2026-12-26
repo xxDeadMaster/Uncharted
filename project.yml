@@ -16,8 +16,8 @@ targets:
       path: Uncharted/Info.plist
       properties:
         CFBundleDisplayName: Uncharted
-        CFBundleShortVersionString: "2.0"
-        CFBundleVersion: "12"
+        CFBundleShortVersionString: "2.1"
+        CFBundleVersion: "13"
         NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -59,8 +59,8 @@ targets:
       path: UnchartedWidgets/Info.plist
       properties:
         CFBundleDisplayName: Uncharted
-        CFBundleShortVersionString: "2.0"
-        CFBundleVersion: "12"
+        CFBundleShortVersionString: "2.1"
+        CFBundleVersion: "13"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

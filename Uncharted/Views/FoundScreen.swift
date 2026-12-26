@@ -57,7 +57,7 @@ struct FoundScreen: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 30)
+                .padding(.bottom, 110)
             }
             .scrollIndicators(.hidden)
             .background(AmbientBackground())
@@ -65,7 +65,7 @@ struct FoundScreen: View {
             .sheet(item: $selected) { sel in
                 FoundPlaceView(setID: sel.setID, placeID: sel.placeID)
                     .presentationDetents([.large])
-                    .presentationBackground(Theme.ground)
+                    .presentationBackground { AmbientBackground() }
                     .presentationCornerRadius(30)
             }
         }

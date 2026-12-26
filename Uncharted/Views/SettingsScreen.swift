@@ -63,7 +63,7 @@ struct SettingsScreen: View {
             } footer: {
                 Text("Weather comes from Open-Meteo. Only a rough location (about 1 km) is sent to check it.")
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Theme.surface.opacity(0.7))
 
             Section {
                 Toggle(isOn: $background) {
@@ -89,7 +89,7 @@ struct SettingsScreen: View {
             } header: {
                 Text("Tracking")
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Theme.surface.opacity(0.7))
 
             Section {
                 Toggle(isOn: $hideHome) { label("Hide my home area", "Stays fogged in replays") }
@@ -121,7 +121,7 @@ struct SettingsScreen: View {
             } footer: {
                 Text("Your map and trips stay on this iPhone. Nothing is uploaded unless you share it. To get your Google history: in Google Maps on your phone open Settings › Personal content › Export Timeline data, then pick the file here.")
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Theme.surface.opacity(0.7))
 
             Section("Units") {
                 Picker("Distances", selection: $units) {
@@ -130,17 +130,17 @@ struct SettingsScreen: View {
                 }
                 .pickerStyle(.segmented)
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Theme.surface.opacity(0.7))
 
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 2.0")
+                Text("Uncharted 2.1")
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Theme.surface.opacity(0.7))
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.ground)
+        .background(AmbientBackground())
         .tint(Theme.accent)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
@@ -209,7 +209,7 @@ struct SettingsScreen: View {
         } header: {
             Text("Sideload")
         }
-        .listRowBackground(Theme.surface)
+        .listRowBackground(Theme.surface.opacity(0.7))
     }
 
     private func label(_ title: String, _ detail: String) -> some View {
