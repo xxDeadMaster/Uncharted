@@ -13,7 +13,7 @@ struct ExplorerPickView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Caps(text: "Your explorer", color: Theme.accent)
                     Text("Choose how you\nsee the world.")
-                        .font(.system(size: 34, weight: .light)).tracking(-1)
+                        .font(Theme.title(34)).tracking(-1)
                         .foregroundStyle(Theme.text)
                     Caps(text: "Map").padding(.top, 8)
                     HStack(spacing: 10) {

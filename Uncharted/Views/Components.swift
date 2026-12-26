@@ -1,84 +1,64 @@
 import SwiftUI
+import CoreImage
 
-// MARK: - Glass
+// MARK: - Paper cards
 
-/// Glass panel: Apple's Liquid Glass on iOS 26, smoked glass with a hairline edge before that.
-struct GlassPanel: ViewModifier {
-    var radius: CGFloat = 24
-    var opacity: Double = 0.62
-    var interactive = false
+/// A card in the journal: cream paper, an ink border and a small printed shadow.
+struct JournalCard: ViewModifier {
+    var radius: CGFloat = 10
     var tint: Color? = nil
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(glass, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        } else {
-            content
-                .background {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .fill((tint ?? Theme.surface).opacity(tint == nil ? opacity : 0.9)))
-                }
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
-        }
-    }
-
-    @available(iOS 26.0, *)
-    private var glass: Glass {
-        var g = Glass.regular
-        if let tint { g = g.tint(tint) }
-        if interactive { g = g.interactive() }
-        return g
-    }
-}
-
-/// Panel for list screens: glass on iOS 26 (over the ambient backdrop), solid before that.
-struct Panel: ViewModifier {
-    var radius: CGFloat = 22
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        } else {
-            content
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
-        }
+    var opacity: Double = 1
+    func body(content: Content) -> some View {
+        let r = min(radius, 12)
+        content
+            .background {
+                RoundedRectangle(cornerRadius: r, style: .continuous)
+                    .fill(Theme.surface.opacity(opacity))
+                    .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).fill((tint ?? .clear).opacity(0.14)))
+            }
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5))
+            .background(RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.line).offset(x: 3, y: 3))
     }
 }
 
 extension View {
-    func glassCard(_ radius: CGFloat = 24, opacity: Double = 0.62, interactive: Bool = false, tint: Color? = nil) -> some View {
-        modifier(GlassPanel(radius: radius, opacity: opacity, interactive: interactive, tint: tint))
+    /// Floating card (used over the map). Same paper look as panels.
+    func glassCard(_ radius: CGFloat = 24, opacity: Double = 0.97, interactive: Bool = false, tint: Color? = nil) -> some View {
+        modifier(JournalCard(radius: radius, tint: tint, opacity: max(opacity, 0.94)))
     }
-    func panel(_ radius: CGFloat = 22) -> some View { modifier(Panel(radius: radius)) }
+    func panel(_ radius: CGFloat = 22) -> some View { modifier(JournalCard(radius: radius)) }
 }
 
-/// Groups glass shapes so they blend into each other on iOS 26.
+/// Kept for layout compatibility; paper cards don't need grouping.
 struct GlassGroup<Content: View>: View {
     var spacing: CGFloat = 12
     @ViewBuilder var content: Content
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content }
-        } else {
-            content
-        }
-    }
+    var body: some View { content }
 }
 
-/// Dark backdrop with drifting smoke and a faint gold glow, so glass panels have something to refract.
+/// A faint paper grain, drawn once.
+enum PaperGrain {
+    static let image: CGImage? = {
+        guard let noise = CIFilter(name: "CIRandomGenerator")?.outputImage else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: 256, height: 256)
+        let tinted = noise.cropped(to: rect).applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputAVector": CIVector(x: 0.07, y: 0, z: 0, w: 0),
+            "inputBiasVector": CIVector(x: 0.42, y: 0.32, z: 0.2, w: 0)])
+        return CIContext().createCGImage(tinted, from: rect)
+    }()
+}
+
+/// The journal page behind every screen: paper with a faint grain.
 struct AmbientBackground: View {
     var body: some View {
         ZStack {
             Theme.ground
-            if let img = FogTextures.clouds {
-                Image(decorative: img, scale: 1)
-                    .resizable(resizingMode: .tile)
-                    .opacity(0.35)
+            if let img = PaperGrain.image {
+                Image(decorative: img, scale: 2).resizable(resizingMode: .tile)
             }
-            RadialGradient(colors: [Theme.accent.opacity(0.10), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
-            LinearGradient(colors: [.clear, Theme.ground.opacity(0.85)], startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -100,9 +80,24 @@ struct Card<Content: View>: View {
 
 struct Caps: View {
     let text: String
-    var color: Color = Theme.dim
+    var color: Color = Theme.label
     var body: some View {
-        Text(text.uppercased()).font(Theme.caps).tracking(1.4).foregroundStyle(color)
+        Text(text.uppercased()).font(Theme.caps).tracking(1.6).foregroundStyle(color)
+    }
+}
+
+/// A rubber-stamp label: small capitals in a ruled box, slightly tilted.
+struct Stamp: View {
+    let text: String
+    var color: Color = Theme.accent
+    var tilt: Double = -3
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 10, weight: .semibold)).tracking(1)
+            .foregroundStyle(color)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(color, lineWidth: 1.5))
+            .rotationEffect(.degrees(tilt))
     }
 }
 
@@ -194,7 +189,7 @@ struct Emblem: View {
     var tint: Color = Theme.accent
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.38, weight: .light))
+            .font(.system(size: size * 0.38, weight: .regular))
             .foregroundStyle(lit ? tint : Theme.dim.opacity(0.6))
             .frame(width: size, height: size)
             .background(Circle().fill(lit ? tint.opacity(0.14) : Theme.raised))
@@ -211,7 +206,7 @@ struct GoldButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)) }
-                Text(title).font(.system(size: 16, weight: .semibold))
+                Text(title).font(Theme.title(17))
             }
             .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -222,23 +217,17 @@ struct GoldButton: View {
 }
 
 extension View {
-    /// Gold capsule: tinted Liquid Glass on iOS 26, solid gold before.
-    @ViewBuilder func goldGlass() -> some View {
-        if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.tint(Theme.accent).interactive(), in: Capsule())
-        } else {
-            self.background(Theme.accent, in: Capsule())
+    /// Main button: rust-red ink block with a printed shadow.
+    func goldGlass() -> some View {
+        self.background {
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent)
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5))
         }
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.line).offset(x: 3, y: 3))
     }
 
-    /// Clear capsule: Liquid Glass on iOS 26, hairline outline before.
-    @ViewBuilder func clearGlass() -> some View {
-        if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: Capsule())
-        } else {
-            self.background(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
-        }
-    }
+    /// Second button: a paper card.
+    func clearGlass() -> some View { modifier(JournalCard(radius: 8)) }
 }
 
 /// Secondary button: hairline capsule.
@@ -296,49 +285,53 @@ struct CelebrationBanner: View {
         HStack(spacing: 14) {
             Emblem(symbol: c.symbol, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(c.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                Text(c.title).font(Theme.title(16)).foregroundStyle(Theme.text)
                 Text(c.detail).font(.system(size: 13)).foregroundStyle(Theme.dim)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
-        .glassCard(22, opacity: 0.75)
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
-        .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+        .glassCard(10)
+        .rotationEffect(.degrees(-0.6))
     }
 }
 
-/// Floating glass tab bar (icons only, labels for VoiceOver).
+/// The journal's tab bar: words in serif along the bottom, the current one underlined in rust.
 struct FloatingTabBar: View {
     @Binding var selection: Int
     let items: [(symbol: String, label: String)]
+
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items.indices, id: \.self) { i in
-                let on = selection == i
-                Button {
-                    if selection != i {
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        selection = i
+        VStack(spacing: 0) {
+            Rectangle().fill(Theme.line).frame(height: 1.5)
+            HStack(spacing: 0) {
+                ForEach(items.indices, id: \.self) { i in
+                    let on = selection == i
+                    Button {
+                        if selection != i {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            selection = i
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text(items[i].label)
+                                .font(.system(size: 15, weight: on ? .semibold : .regular, design: .serif))
+                                .foregroundStyle(on ? Theme.accent : Theme.dim)
+                            Rectangle().fill(on ? Theme.accent : .clear).frame(height: 2).padding(.horizontal, 6)
+                        }
+                        .fixedSize()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 12)
+                        .contentShape(Rectangle())
                     }
-                } label: {
-                    VStack(spacing: 5) {
-                        Image(systemName: items[i].symbol)
-                            .font(.system(size: 19, weight: on ? .regular : .light))
-                            .foregroundStyle(on ? Theme.accent : Theme.dim)
-                        Circle().fill(on ? Theme.accent : .clear).frame(width: 4, height: 4)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(items[i].label)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .accessibilityLabel(items[i].label)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
+            .padding(.bottom, 4)
         }
-        .padding(.horizontal, 10)
-        .frame(width: 330, height: 62)
-        .glassCard(31, opacity: 0.72)
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+        .background(Theme.raised.opacity(0.75).background(Theme.ground).ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -365,14 +358,14 @@ struct StatusStrip: View {
                 }
                 Spacer(minLength: 4)
                 Text("+" + Units.area(game.today))
-                    .font(.system(size: 14, weight: .light)).monospacedDigit()
+                    .font(.system(size: 14, weight: .semibold)).monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(Theme.text)
                 Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
                 if !compact {
                     HStack(spacing: 3) {
                         Image(systemName: "flame.fill").font(.system(size: 11, weight: .regular)).foregroundStyle(Theme.streak)
-                        Text("\(game.streak)").font(.system(size: 14, weight: .light)).monospacedDigit()
+                        Text("\(game.streak)").font(.system(size: 14, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(Theme.text)
                     }
                     Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
@@ -416,7 +409,7 @@ struct ShardLabel: View {
     var body: some View {
         HStack(spacing: 4) {
             ShardMark(size: size * 0.72)
-            Text(amount.formatted()).font(.system(size: size, weight: .light)).monospacedDigit()
+            Text(amount.formatted()).font(.system(size: size, weight: .semibold)).monospacedDigit()
                 .contentTransition(.numericText())
         }
         .foregroundStyle(Theme.gold)

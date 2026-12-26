@@ -168,10 +168,10 @@ enum Catalog {
     ]
 
     static let icons: [ShopItem] = [
-        ShopItem(id: "icon.obsidian", kind: .icon, name: "Reveal", detail: "A glowing path through the fog.", price: 0, level: 1, symbol: "app", free: true),
-        ShopItem(id: "icon.parchment", kind: .icon, name: "Parchment", detail: "A cream and brown home screen icon.", price: 2400, level: 3, symbol: "app.fill"),
-        ShopItem(id: "icon.aurora", kind: .icon, name: "Aurora", detail: "Pink and violet, like northern lights.", price: 3600, level: 5, symbol: "app.fill"),
-        ShopItem(id: "icon.ember", kind: .icon, name: "Ember", detail: "Black and molten orange home screen icon.", price: 3600, level: 5, symbol: "app.fill")
+        ShopItem(id: "icon.obsidian", kind: .icon, name: "Torn map", detail: "A strip torn through the fog, with your route and an X.", price: 0, level: 1, symbol: "app", free: true),
+        ShopItem(id: "icon.parchment", kind: .icon, name: "Compass rose", detail: "An ink compass with a red north needle.", price: 2400, level: 3, symbol: "app.fill"),
+        ShopItem(id: "icon.aurora", kind: .icon, name: "Leather journal", detail: "A worn journal cover with a gold compass.", price: 3600, level: 5, symbol: "app.fill"),
+        ShopItem(id: "icon.ember", kind: .icon, name: "Midnight map", detail: "The torn map at night.", price: 3600, level: 5, symbol: "app.fill")
     ]
 
     static let boosts: [ShopItem] = [

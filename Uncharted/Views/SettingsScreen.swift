@@ -135,7 +135,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.8")
+                Text("Uncharted 2.0")
             }
             .listRowBackground(Theme.surface)
         }
@@ -188,7 +188,7 @@ struct SettingsScreen: View {
                         Spacer()
                         ZStack {
                             Ring(value: AppExpiry.fractionLeft, lineWidth: 2)
-                            Image(systemName: "hourglass").font(.system(size: 18, weight: .light)).foregroundStyle(Theme.accent)
+                            Image(systemName: "hourglass").font(Theme.title(18)).foregroundStyle(Theme.accent)
                         }
                         .frame(width: 58, height: 58)
                     }

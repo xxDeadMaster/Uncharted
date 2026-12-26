@@ -3,14 +3,25 @@ import SwiftUI
 import ActivityKit
 
 private enum W {
-    static let ground = Color(red: 0.027, green: 0.031, blue: 0.039)
-    static let surface = Color(red: 0.071, green: 0.078, blue: 0.094)
+    // Field Journal paper for the Home Screen and Lock Screen.
+    static let ground = Color(red: 0.949, green: 0.914, blue: 0.839)
+    static let surface = Color(red: 0.984, green: 0.965, blue: 0.918)
+    static let text = Color(red: 0.180, green: 0.129, blue: 0.086)
+    static let dim = Color(red: 0.420, green: 0.322, blue: 0.220)
+    static let accent = Color(red: 0.710, green: 0.314, blue: 0.180)
+    static let teal = Color(red: 0.243, green: 0.420, blue: 0.282)
+    static let gold = Color(red: 0.243, green: 0.420, blue: 0.282)
+    static let track = Color(red: 0.227, green: 0.165, blue: 0.110).opacity(0.15)
+}
+
+/// The Dynamic Island is always black, so it gets light versions of the same colors.
+private enum D {
     static let text = Color(red: 0.949, green: 0.941, blue: 0.925)
-    static let dim = Color(red: 0.580, green: 0.569, blue: 0.553)
-    static let accent = Color(red: 0.545, green: 0.486, blue: 0.965)
-    static let teal = Color(red: 0.31, green: 0.85, blue: 0.77)
-    static let gold = Color(red: 0.949, green: 0.769, blue: 0.427)
-    static let track = Color.white.opacity(0.12)
+    static let dim = Color(red: 0.70, green: 0.66, blue: 0.60)
+    static let accent = Color(red: 0.88, green: 0.54, blue: 0.39)
+    static let teal = Color(red: 0.56, green: 0.83, blue: 0.64)
+    static let gold = Color(red: 0.56, green: 0.83, blue: 0.64)
+    static let track = Color.white.opacity(0.15)
 }
 
 @main
@@ -28,52 +39,52 @@ struct TripLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TripActivityAttributes.self) { context in
             LockScreenTrip(context: context)
-                .activityBackgroundTint(W.ground.opacity(0.75))
+                .activityBackgroundTint(W.ground)
                 .activitySystemActionForegroundColor(W.accent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label(context.state.mode, systemImage: context.state.symbol)
-                            .font(.system(size: 12)).foregroundStyle(W.teal)
+                            .font(.system(size: 12)).foregroundStyle(D.teal)
                         Text(context.state.distance).font(.system(size: 22, weight: .light)).monospacedDigit()
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("NEW GROUND").font(.system(size: 10, weight: .medium)).foregroundStyle(W.dim)
+                        Text("NEW GROUND").font(.system(size: 10, weight: .medium)).foregroundStyle(D.dim)
                         Text(context.state.newArea).font(.system(size: 22, weight: .light)).monospacedDigit()
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        GoalBar(value: context.state.goal)
+                        GoalBar(value: context.state.goal, dark: true)
                         HStack {
                             Text("\(Int(context.state.goal * 100))% of today's goal")
                             Spacer()
-                            Text("◆ +\(context.state.shards) today").foregroundStyle(W.gold)
+                            Text("◆ +\(context.state.shards) today").foregroundStyle(D.gold)
                         }
-                        .font(.system(size: 11)).foregroundStyle(W.dim)
+                        .font(.system(size: 11)).foregroundStyle(D.dim)
                     }
                 }
             } compactLeading: {
                 HStack(spacing: 4) {
-                    Image(systemName: context.state.symbol).foregroundStyle(W.teal)
-                    Text(context.state.distance).foregroundStyle(W.teal)
+                    Image(systemName: context.state.symbol).foregroundStyle(D.teal)
+                    Text(context.state.distance).foregroundStyle(D.teal)
                 }
                 .font(.system(size: 12))
             } compactTrailing: {
                 Text("+" + context.state.newArea).font(.system(size: 12)).monospacedDigit()
             } minimal: {
                 ZStack {
-                    Circle().stroke(W.track, lineWidth: 2)
+                    Circle().stroke(D.track, lineWidth: 2)
                     Circle().trim(from: 0, to: max(0.02, min(1, context.state.goal)))
-                        .stroke(W.teal, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .stroke(D.teal, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Image(systemName: context.state.symbol).font(.system(size: 9)).foregroundStyle(W.teal)
+                    Image(systemName: context.state.symbol).font(.system(size: 9)).foregroundStyle(D.teal)
                 }
             }
-            .keylineTint(W.accent)
+            .keylineTint(D.accent)
         }
     }
 }
@@ -113,11 +124,12 @@ struct LockScreenTrip: View {
 
 struct GoalBar: View {
     var value: Double
+    var dark = false
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(W.track)
-                Capsule().fill(LinearGradient(colors: [W.teal, W.accent], startPoint: .leading, endPoint: .trailing)).frame(width: max(3, g.size.width * min(1, max(0, value))))
+                Capsule().fill(dark ? D.track : W.track)
+                Capsule().fill(dark ? D.teal : W.teal).frame(width: max(3, g.size.width * min(1, max(0, value))))
             }
         }
         .frame(height: 3)
@@ -158,7 +170,7 @@ struct TodayWidget: Widget {
                 .containerBackground(for: .widget) {
                     ZStack {
                         W.ground
-                        RadialGradient(colors: [W.accent.opacity(0.22), .clear], center: .topTrailing, startRadius: 0, endRadius: 160)
+                        RadialGradient(colors: [W.accent.opacity(0.06), .clear], center: .topTrailing, startRadius: 0, endRadius: 160)
                     }
                 }
         }
@@ -238,7 +250,7 @@ struct TodayWidgetView: View {
         ZStack {
             Circle().stroke(W.track, lineWidth: size * 0.06)
             Circle().trim(from: 0, to: max(0.01, min(1, s.goal)))
-                .stroke(AngularGradient(colors: [W.teal, W.accent, W.teal], center: .center), style: StrokeStyle(lineWidth: size * 0.06, lineCap: .round))
+                .stroke(W.accent, style: StrokeStyle(lineWidth: size * 0.06, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text("\(Int(min(1, s.goal) * 100))").font(.system(size: size * 0.3, weight: .light)).monospacedDigit()

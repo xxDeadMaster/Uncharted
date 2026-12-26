@@ -9,7 +9,7 @@ struct ScreenHeader<Trailing: View>: View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
                 Caps(text: caps)
-                Text(title).font(.system(size: 34, weight: .light)).tracking(-0.8).foregroundStyle(Theme.text)
+                Text(title).font(Theme.title(34)).tracking(-0.8).foregroundStyle(Theme.text)
             }
             Spacer()
             trailing

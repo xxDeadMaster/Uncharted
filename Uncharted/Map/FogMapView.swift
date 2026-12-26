@@ -202,9 +202,10 @@ struct FogMapView: UIViewRepresentable {
 
 /// Map markers: a dark glass disc with a hairline gold ring and a thin gold symbol.
 enum TreasureIcon {
-    static let gold = UIColor(red: 0.949, green: 0.769, blue: 0.427, alpha: 1)
-    static let accent = UIColor(red: 0.545, green: 0.486, blue: 0.965, alpha: 1)
-    static let teal = UIColor(red: 0.31, green: 0.85, blue: 0.77, alpha: 1)
+    // Field Journal inks for things drawn on the map.
+    static let gold = UIColor(red: 0.42, green: 0.32, blue: 0.20, alpha: 1)      // brown ink
+    static let accent = UIColor(red: 0.710, green: 0.314, blue: 0.180, alpha: 1) // rust
+    static let teal = UIColor(red: 0.243, green: 0.420, blue: 0.282, alpha: 1)   // forest green
 
     static func image(for kind: Treasure.Kind) -> UIImage {
         let size = CGSize(width: 44, height: 44)

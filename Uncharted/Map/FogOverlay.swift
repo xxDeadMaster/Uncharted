@@ -165,6 +165,20 @@ final class FogRenderer: MKOverlayRenderer {
         ctx.setFillColor(look.base)
         ctx.fill(r)
         if let tex = look.texture { tile(ctx, tex, r, tilePoints: look.tile * pt) }
+        if let hatch = look.hatch {
+            let step = 7 * pt
+            ctx.setStrokeColor(hatch)
+            ctx.setLineWidth(pt)
+            // Lines x + 0.7y = k·step, so neighbouring tiles line up.
+            var k = floor((r.minX + 0.7 * r.minY) / step)
+            let last = ceil((r.maxX + 0.7 * r.maxY) / step)
+            while k <= last {
+                ctx.move(to: CGPoint(x: k * step - 0.7 * r.minY, y: r.minY))
+                ctx.addLine(to: CGPoint(x: k * step - 0.7 * r.maxY, y: r.maxY))
+                k += 1
+            }
+            ctx.strokePath()
+        }
         if let grid = look.grid {
             let step = look.gridStep * pt
             ctx.setStrokeColor(grid)
@@ -273,6 +287,8 @@ struct FogLook {
     var tile: Double = 420
     var grid: CGColor?
     var gridStep: Double = 24
+    /// Diagonal pencil shading.
+    var hatch: CGColor?
     var hole: Hole
     var rim: CGColor?
 }
@@ -284,7 +300,8 @@ extension FogStyle {
         case .clouds:
             return FogLook(base: c(0.085, 0.09, 0.105), texture: FogTextures.clouds, hole: .soft)
         case .treasure:
-            return FogLook(base: c(0.88, 0.82, 0.70), texture: FogTextures.paper, tile: 260, hole: .ragged, rim: c(0.24, 0.15, 0.07, 0.75))
+            return FogLook(base: c(0.902, 0.839, 0.706), texture: FogTextures.paper, tile: 260, hatch: c(0.42, 0.30, 0.20, 0.30),
+                           hole: .ragged, rim: c(0.42, 0.30, 0.20, 0.35))
         case .scanner:
             return FogLook(base: c(0.030, 0.034, 0.044), grid: c(0.91, 0.76, 0.48, 0.13), hole: .clean, rim: c(0.91, 0.76, 0.48, 0.30))
         case .snow:

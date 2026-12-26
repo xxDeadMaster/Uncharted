@@ -290,17 +290,17 @@ struct IconSample: View {
         let accent: Color
         switch name {
         case "parchment":
-            colors = [Color(red: 0.95, green: 0.90, blue: 0.80), Color(red: 0.80, green: 0.70, blue: 0.54)]
-            accent = Color(red: 0.45, green: 0.26, blue: 0.10)
+            colors = [Color(red: 0.97, green: 0.94, blue: 0.88), Color(red: 0.90, green: 0.84, blue: 0.71)]
+            accent = Theme.accent
         case "aurora":
-            colors = [Color(red: 0.16, green: 0.10, blue: 0.34), Color(red: 0.06, green: 0.04, blue: 0.14)]
-            accent = Theme.streak
+            colors = [Color(red: 0.42, green: 0.275, blue: 0.19), Color(red: 0.31, green: 0.20, blue: 0.13)]
+            accent = Color(red: 0.886, green: 0.761, blue: 0.494)
         case "ember":
-            colors = [Color(red: 0.12, green: 0.06, blue: 0.05), Color(red: 0.03, green: 0.02, blue: 0.02)]
-            accent = Color(red: 1, green: 0.48, blue: 0.15)
+            colors = [Color(red: 0.11, green: 0.13, blue: 0.22), Color(red: 0.06, green: 0.08, blue: 0.16)]
+            accent = Color(red: 0.90, green: 0.52, blue: 0.36)
         default:
-            colors = [Color(red: 0.12, green: 0.10, blue: 0.26), Color(red: 0.03, green: 0.03, blue: 0.08)]
-            accent = Theme.teal
+            colors = [Color(red: 0.90, green: 0.84, blue: 0.71), Color(red: 0.85, green: 0.77, blue: 0.62)]
+            accent = Theme.accent
         }
         return GeometryReader { g in
             ZStack {

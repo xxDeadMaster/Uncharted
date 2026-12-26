@@ -110,8 +110,8 @@ struct ShareCardView: View {
                 .padding(.bottom, 14)
                 Text(place.uppercased()).font(.system(size: 11, weight: .medium)).tracking(1.6).foregroundStyle(Theme.dim)
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(big).font(.system(size: 64, weight: .ultraLight)).tracking(-2.5)
-                    Text(bigUnit).font(.system(size: 28, weight: .light)).foregroundStyle(Theme.dim)
+                    Text(big).font(Theme.title(64)).tracking(-2.5)
+                    Text(bigUnit).font(Theme.title(28)).foregroundStyle(Theme.dim)
                 }
                 .lineLimit(1).minimumScaleFactor(0.5)
                 Text(caption).font(.system(size: 13)).foregroundStyle(Theme.dim)
@@ -119,7 +119,7 @@ struct ShareCardView: View {
                 HStack(alignment: .top) {
                     ForEach(stats.indices, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(stats[i].0).font(.system(size: 20, weight: .light)).monospacedDigit()
+                            Text(stats[i].0).font(Theme.title(20)).monospacedDigit()
                             Text(stats[i].1.uppercased()).font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundStyle(Theme.dim)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -148,7 +148,7 @@ struct ShareCardSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Text("Share your map").font(.system(size: 20, weight: .light)).foregroundStyle(Theme.text)
+                Text("Share your map").font(Theme.title(20)).foregroundStyle(Theme.text)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)

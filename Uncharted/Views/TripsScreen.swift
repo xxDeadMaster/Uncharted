@@ -276,7 +276,7 @@ struct ReplayView: View {
                     .accessibilityLabel(playing ? "Pause" : "Play")
                     VStack(alignment: .leading, spacing: 6) {
                         Text(Geo.date(ofDay: day).formatted(date: .abbreviated, time: .omitted))
-                            .font(.system(size: 20, weight: .light)).monospacedDigit().foregroundStyle(Theme.text)
+                            .font(Theme.title(20)).monospacedDigit().foregroundStyle(Theme.text)
                             .contentTransition(.numericText())
                         Slider(value: Binding(get: { Double(day) }, set: { day = Int($0) }),
                                in: Double(bounds.0)...Double(max(bounds.0 + 1, bounds.1)), step: 1)

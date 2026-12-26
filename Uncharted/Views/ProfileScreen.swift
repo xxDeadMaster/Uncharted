@@ -21,7 +21,7 @@ struct ProfileScreen: View {
                         Spacer()
                         NavigationLink { SettingsScreen() } label: {
                             Image(systemName: "gearshape")
-                                .font(.system(size: 18, weight: .light))
+                                .font(Theme.title(18))
                                 .foregroundStyle(Theme.text)
                                 .frame(width: 44, height: 44)
                                 .panel(22)
@@ -50,7 +50,7 @@ struct ProfileScreen: View {
                     .panel()
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 110)
+                .padding(.bottom, 30)
             }
             .scrollIndicators(.hidden)
             .background(AmbientBackground())
@@ -93,7 +93,7 @@ struct ProfileScreen: View {
             .accessibilityLabel("Change profile photo")
             Button { nameDraft = explorer.state.name; editingName = true } label: {
                 HStack(spacing: 6) {
-                    Text(explorer.displayName).font(.system(size: 26, weight: .light)).tracking(-0.5)
+                    Text(explorer.displayName).font(Theme.title(26)).tracking(-0.5)
                     Image(systemName: "pencil").font(.system(size: 13)).foregroundStyle(Theme.dim)
                 }
                 .foregroundStyle(Theme.text)
@@ -194,7 +194,7 @@ struct LockerSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Capsule().fill(Theme.track).frame(width: 36, height: 4).frame(maxWidth: .infinity).padding(.top, 10)
-                Text("Your \(kind.label.lowercased())").font(.system(size: 24, weight: .light)).foregroundStyle(Theme.text)
+                Text("Your \(kind.label.lowercased())").font(Theme.title(24)).foregroundStyle(Theme.text)
                 if kind == .title {
                     titleRow(nil, owned: true)
                 }

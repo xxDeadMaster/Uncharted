@@ -57,7 +57,7 @@ struct FoundScreen: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 110)
+                .padding(.bottom, 30)
             }
             .scrollIndicators(.hidden)
             .background(AmbientBackground())
@@ -117,7 +117,7 @@ struct PlacePhoto: View {
         } else {
             ZStack {
                 LinearGradient(colors: [Theme.accentDeep, Theme.ground], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Image(systemName: symbol).font(.system(size: 22, weight: .light)).foregroundStyle(Theme.accent.opacity(0.7))
+                Image(systemName: symbol).font(Theme.title(22)).foregroundStyle(Theme.accent.opacity(0.7))
             }
         }
     }
@@ -223,7 +223,7 @@ struct FoundPlaceView: View {
                     }
                     VStack(alignment: .leading, spacing: 14) {
                         Caps(text: "\(s.title) · \(s.foundCount) of \(s.places.count)", color: Theme.teal)
-                        Text(p.name).font(.system(size: 28, weight: .light)).tracking(-0.6).foregroundStyle(Theme.text)
+                        Text(p.name).font(Theme.title(28)).tracking(-0.6).foregroundStyle(Theme.text)
                         if let d = p.found {
                             let how = TravelMode(rawValue: p.mode ?? "")?.shortLabel.lowercased() ?? "on foot"
                             Text("Found \(d.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())) · \(how)")

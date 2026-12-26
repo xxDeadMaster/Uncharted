@@ -80,7 +80,7 @@ struct MapScreen: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 6)
-            .padding(.bottom, Self.nativeTabs ? 8 : 84)
+            .padding(.bottom, 14)
         }
         .onAppear { refreshCity() }
         .onChange(of: fog.revision) { _, _ in
@@ -118,7 +118,7 @@ struct MapScreen: View {
                         Text(Units.percent(p).replacingOccurrences(of: "%", with: ""))
                             .font(Theme.number(46)).tracking(-1.5)
                             .contentTransition(.numericText())
-                        Text("%").font(.system(size: 22, weight: .light)).foregroundStyle(Theme.dim)
+                        Text("%").font(Theme.title(22)).foregroundStyle(Theme.dim)
                     }
                 } else {
                     Figure(value: Units.area(fog.totalKm2).components(separatedBy: " ").first ?? "0",
@@ -281,10 +281,7 @@ struct MapScreen: View {
         .accessibilityLabel(label)
     }
 
-    static var nativeTabs: Bool {
-        if #available(iOS 26.0, *) { return true }
-        return false
-    }
+    static var nativeTabs: Bool { false }
 
     // MARK: Cards
 

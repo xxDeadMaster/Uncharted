@@ -106,7 +106,7 @@ struct BadgesScreen: View {
         let p = b.progress(game, summary)
         return VStack(spacing: 14) {
             Emblem(symbol: b.symbol, lit: earned != nil, size: 84)
-            Text(b.title).font(.system(size: 26, weight: .light)).foregroundStyle(Theme.text)
+            Text(b.title).font(Theme.title(26)).foregroundStyle(Theme.text)
             Text(b.detail).font(.system(size: 15)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
             if let d = earned {
                 Caps(text: "Earned \(d.formatted(date: .abbreviated, time: .omitted))", color: Theme.accent)

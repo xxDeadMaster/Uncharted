@@ -13,7 +13,7 @@ struct UnchartedApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(.light)
                 .tint(Theme.accent)
         }
         .onChange(of: phase) { _, newPhase in
@@ -61,37 +61,21 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder private var tabsView: some View {
-        if #available(iOS 26.0, *) {
-            // Apple's own Liquid Glass tab bar: floats, shrinks while you scroll, with the live status above it.
-            TabView(selection: $tab) {
-                Tab("Map", systemImage: "map", value: 0) { MapScreen() }
-                Tab("Trips", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: 1) { TripsScreen() }
-                Tab("Found", systemImage: "binoculars", value: 2) { FoundScreen() }
-                Tab("Shop", systemImage: "bag", value: 3) { ShopScreen() }
-                Tab("Profile", systemImage: "person.crop.circle", value: 4) { ProfileScreen() }
-            }
-            .tabBarMinimizeBehavior(.onScrollDown)
-            .tabViewBottomAccessory {
-                AccessoryStrip { tab = 0 }
-            }
-            .sensoryFeedback(.selection, trigger: tab)
-        } else {
-            ZStack(alignment: .bottom) {
+    /// The journal's own tab bar on every iOS version (Apple's glass bar doesn't suit paper).
+    private var tabsView: some View {
+        VStack(spacing: 0) {
+            // Every screen stays alive so the map doesn't reload when you switch tabs.
+            ZStack {
                 Theme.ground.ignoresSafeArea()
-                // Every screen stays alive so the map doesn't reload when you switch tabs.
-                ZStack {
-                    MapScreen().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
-                    TripsScreen().opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
-                    FoundScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
-                    ShopScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
-                    ProfileScreen().opacity(tab == 4 ? 1 : 0).allowsHitTesting(tab == 4).accessibilityHidden(tab != 4)
-                }
-                .animation(.easeInOut(duration: 0.2), value: tab)
-                FloatingTabBar(selection: $tab, items: tabs)
-                    .padding(.bottom, 6)
+                MapScreen().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
+                TripsScreen().opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
+                FoundScreen().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
+                ShopScreen().opacity(tab == 3 ? 1 : 0).allowsHitTesting(tab == 3).accessibilityHidden(tab != 3)
+                ProfileScreen().opacity(tab == 4 ? 1 : 0).allowsHitTesting(tab == 4).accessibilityHidden(tab != 4)
             }
-            .ignoresSafeArea(.keyboard)
+            .animation(.easeInOut(duration: 0.2), value: tab)
+            FloatingTabBar(selection: $tab, items: tabs)
         }
+        .ignoresSafeArea(.keyboard)
     }
 }

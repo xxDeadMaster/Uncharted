@@ -24,7 +24,7 @@ struct ShopScreen: View {
                 earnHint
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 110)
+            .padding(.bottom, 30)
         }
         .scrollIndicators(.hidden)
         .background(AmbientBackground())
@@ -243,7 +243,7 @@ struct ItemSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
             VStack(spacing: 6) {
                 Caps(text: item.kind.single)
-                Text(item.name).font(.system(size: 26, weight: .light)).foregroundStyle(Theme.text)
+                Text(item.name).font(Theme.title(26)).foregroundStyle(Theme.text)
                 Text(item.detail).font(.system(size: 14)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
                 if item.kind == .map, let e = SeasonEvent.current {
                     Text("Shows after the \(e.name) event ends on \(e.endText).")

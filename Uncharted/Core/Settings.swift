@@ -91,9 +91,9 @@ extension TravelMode {
     /// Each way of travelling has its own color: trail, goal ring and trips.
     var color: Color {
         switch self {
-        case .walking: return Theme.teal
-        case .driving: return Color(red: 0.43, green: 0.66, blue: 1.0)       // #6EA8FF
-        case .flying: return Color(red: 0.75, green: 0.52, blue: 0.99)       // #C084FC
+        case .walking: return Theme.teal                                       // forest green
+        case .driving: return Color(red: 0.239, green: 0.353, blue: 0.600)   // #3D5A99 ink blue
+        case .flying: return Color(red: 0.478, green: 0.306, blue: 0.549)    // #7A4E8C plum
         case .stationary: return Theme.accent
         }
     }
@@ -164,29 +164,36 @@ enum BatteryMode: String, CaseIterable, Identifiable {
 
 /// Obsidian: near-black, smoked glass, thin numerals, one gold accent.
 enum Theme {
-    static let ground = Color(red: 0.027, green: 0.031, blue: 0.039)      // #07080A
-    static let surface = Color(red: 0.071, green: 0.078, blue: 0.094)     // #121418
-    static let raised = Color(red: 0.105, green: 0.114, blue: 0.133)      // #1B1D22
-    static let hairline = Color.white.opacity(0.09)
-    static let track = Color.white.opacity(0.08)
-    static let text = Color(red: 0.949, green: 0.941, blue: 0.925)        // #F2F0EC
-    static let dim = Color(red: 0.580, green: 0.569, blue: 0.553)         // #94918D
-    /// Aurora: violet for actions, teal as its partner. Gold only for Shards and rare things.
-    static let accent = Color(red: 0.545, green: 0.486, blue: 0.965)      // #8B7CF6
-    static let accentDeep = Color(red: 0.24, green: 0.20, blue: 0.52)
-    static let teal = Color(red: 0.31, green: 0.85, blue: 0.77)           // #4FD8C4
-    static let streak = Color(red: 1.0, green: 0.49, blue: 0.70)          // #FF7EB3
-    static let gold = Color(red: 0.949, green: 0.769, blue: 0.427)        // #F2C46D (Shards, treasure)
+    // Field Journal: an explorer's notebook. Cream paper, brown ink, rust red and forest green.
+    static let ground = Color(red: 0.949, green: 0.914, blue: 0.839)      // #F2E9D6 paper
+    static let surface = Color(red: 0.984, green: 0.965, blue: 0.918)     // #FBF6EA card
+    static let raised = Color(red: 0.902, green: 0.839, blue: 0.706)      // #E6D6B4 shaded paper
+    static let line = Color(red: 0.227, green: 0.165, blue: 0.110)        // #3A2A1C ink
+    static let hairline = Color(red: 0.227, green: 0.165, blue: 0.110).opacity(0.22)
+    static let track = Color(red: 0.227, green: 0.165, blue: 0.110).opacity(0.14)
+    static let text = Color(red: 0.180, green: 0.129, blue: 0.086)        // #2E2116
+    static let dim = Color(red: 0.420, green: 0.322, blue: 0.220)         // #6B5238
+    static let label = Color(red: 0.541, green: 0.416, blue: 0.282)       // #8A6A48
+    /// Rust red for actions and the current tab.
+    static let accent = Color(red: 0.710, green: 0.314, blue: 0.180)      // #B5502E
+    static let accentDeep = Color(red: 0.45, green: 0.20, blue: 0.11)
+    /// Forest green (walking, done, success). Named teal for history.
+    static let teal = Color(red: 0.243, green: 0.420, blue: 0.282)        // #3E6B48
+    static let streak = Color(red: 0.788, green: 0.467, blue: 0.169)      // #C9772B
+    /// Shards and treasure: forest green ink.
+    static let gold = Color(red: 0.243, green: 0.420, blue: 0.282)
     static let goldDeep = Color(red: 0.42, green: 0.33, blue: 0.17)
-    static let ink = Color(red: 0.05, green: 0.04, blue: 0.10)            // text on accent
-    static let danger = Color(red: 0.93, green: 0.45, blue: 0.40)
+    static let ink = Color(red: 0.984, green: 0.965, blue: 0.918)         // text on rust or green
+    static let danger = Color(red: 0.70, green: 0.20, blue: 0.15)
 
-    /// Big thin numbers.
-    static func number(_ size: CGFloat) -> Font { .system(size: size, weight: .light).monospacedDigit() }
-    /// Headings.
-    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .regular) }
+    /// Big numbers in the journal's serif.
+    static func number(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .serif).monospacedDigit() }
+    /// Headings in serif.
+    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .serif) }
+    /// Italic serif notes.
+    static func note(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif).italic() }
     /// Small spaced-out capitals.
-    static let caps = Font.system(size: 11, weight: .medium)
+    static let caps = Font.system(size: 10, weight: .semibold)
 }
 
 /// Miles or kilometers, following the phone's region (changeable in Settings).

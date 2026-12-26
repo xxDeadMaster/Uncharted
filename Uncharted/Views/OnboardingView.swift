@@ -53,7 +53,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 18) {
             Caps(text: "Uncharted", color: Theme.accent)
             Text("The world starts\nin the fog.")
-                .font(.system(size: 40, weight: .light)).tracking(-1.2)
+                .font(Theme.title(40)).tracking(-1.2)
                 .foregroundStyle(Theme.text)
             Text("Walk, drive or fly and it clears where you go. For good.")
                 .font(.system(size: 17)).foregroundStyle(Theme.dim)
@@ -71,7 +71,7 @@ struct OnboardingView: View {
     private var permission: some View {
         VStack(alignment: .leading, spacing: 18) {
             Emblem(symbol: "location", size: 64)
-            Text("Your location\nclears the fog.").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.text)
+            Text("Your location\nclears the fog.").font(Theme.title(36)).tracking(-1).foregroundStyle(Theme.text)
             Text("Your map stays on this iPhone. Nothing is uploaded.")
                 .font(.system(size: 17)).foregroundStyle(Theme.dim)
         }
@@ -80,7 +80,7 @@ struct OnboardingView: View {
     private var always: some View {
         VStack(alignment: .leading, spacing: 18) {
             Emblem(symbol: "moon.stars", size: 64)
-            Text("Keep exploring\nwith the app closed.").font(.system(size: 36, weight: .light)).tracking(-1).foregroundStyle(Theme.text)
+            Text("Keep exploring\nwith the app closed.").font(Theme.title(36)).tracking(-1).foregroundStyle(Theme.text)
             Text("Choose \u{201C}Change to Always Allow\u{201D} so walks, drives and flights count even when Uncharted isn't open.")
                 .font(.system(size: 17)).foregroundStyle(Theme.dim)
         }
@@ -121,23 +121,38 @@ struct OnboardingView: View {
 }
 
 /// Slow-drifting smoke behind onboarding (stops when Reduce Motion is on).
+/// The welcome page: paper with pencil-shaded fog at the top whose torn edge slowly drifts.
 struct SmokeBackdrop: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { tl in
-            Canvas { ctx, size in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                guard let img = FogTextures.clouds.map({ Image(decorative: $0, scale: 1) }) else { return }
-                let side = max(size.width, size.height) * 1.2
-                let dx = CGFloat((t * 6).truncatingRemainder(dividingBy: Double(side)))
-                ctx.opacity = 0.55
-                for i in -1...1 {
-                    ctx.draw(img, in: CGRect(x: CGFloat(i) * side - dx, y: size.height * 0.15, width: side, height: side))
+        ZStack {
+            AmbientBackground()
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { tl in
+                Canvas { ctx, size in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    let base = size.height * 0.46
+                    var edge = Path()
+                    edge.move(to: .zero)
+                    edge.addLine(to: CGPoint(x: 0, y: base))
+                    var x: CGFloat = 0
+                    while x <= size.width + 8 {
+                        let y = base + CGFloat(sin(Double(x) / 37 + t * 0.35) * 14 + sin(Double(x) / 11 + t * 0.2) * 4)
+                        edge.addLine(to: CGPoint(x: x, y: y))
+                        x += 6
+                    }
+                    edge.addLine(to: CGPoint(x: size.width, y: 0))
+                    edge.closeSubpath()
+                    ctx.fill(edge, with: .color(Theme.raised))
+                    ctx.clip(to: edge)
+                    var hatch = Path()
+                    var d: CGFloat = -size.height
+                    while d < size.width {
+                        hatch.move(to: CGPoint(x: d, y: size.height))
+                        hatch.addLine(to: CGPoint(x: d + size.height * 0.7, y: 0))
+                        d += 8
+                    }
+                    ctx.stroke(hatch, with: .color(Theme.line.opacity(0.22)), lineWidth: 1)
                 }
-                ctx.opacity = 1
-                ctx.fill(Path(CGRect(origin: .zero, size: size)),
-                         with: .linearGradient(Gradient(colors: [Theme.ground.opacity(0.2), Theme.ground]),
-                                               startPoint: CGPoint(x: 0, y: size.height * 0.3), endPoint: CGPoint(x: 0, y: size.height)))
             }
         }
         .accessibilityHidden(true)

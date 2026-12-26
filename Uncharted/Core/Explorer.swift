@@ -144,7 +144,7 @@ final class Explorer: ObservableObject {
         case .map:
             UserDefaults.standard.set(item.value, forKey: SettingKey.fogStyle)
         case .icon:
-            let name: String? = item.value == "obsidian" ? nil : "AppIcon-" + item.name
+            let name: String? = item.value == "obsidian" ? nil : "AppIcon-" + item.value.capitalized
             if UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != name {
                 UIApplication.shared.setAlternateIconName(name) { _ in }
             }
