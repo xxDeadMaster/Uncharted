@@ -29,7 +29,7 @@ struct ZonesView: View {
                 if !book.zones.isEmpty { zoneMap }
                 if let z = book.current { currentCard(z) }
 
-                Text("Every half-mile square of the map is a zone, named after its neighborhood. Uncover 10% for Bronze, 25% for Silver and 50% to conquer it. Walking every street gets you there.")
+                Text("Every square mile or so of the map is a zone, named after its neighborhood. Uncover 20% on the ground for Bronze, 40% for Silver and 65% to conquer it. Driving the main roads gets you started; walking the side streets finishes it. Flying over doesn't count.")
                     .font(.system(size: 13)).foregroundStyle(Theme.dim)
 
                 if !book.zones.isEmpty {

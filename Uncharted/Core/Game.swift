@@ -47,7 +47,7 @@ final class GameStore: ObservableObject {
 
     func record(_ r: RevealResult, at date: Date = Date(), imported: Bool = false) {
         guard !r.isEmpty else { return }
-        let gained = r.fine * 2 + r.road * 8 + r.sky * 40
+        let gained = r.fine * 2 + r.road * 3 + r.sky * 10
         let before = level
         state.xp += gained
         state.dayKm2[Geo.dayNumber(date), default: 0] += r.newKm2
@@ -56,7 +56,7 @@ final class GameStore: ObservableObject {
         if hour >= 4 && hour < 6 { state.earlyBird = true }
         Explorer.shared.earn(from: r, cap: imported ? 2000 : nil)
         if level > before {
-            let got = Explorer.shared.award(100 * level)
+            let got = Explorer.shared.award(30 * level)
             celebrate(Celebration(title: "Level \(level)!", detail: "You're now a \(title(for: level)) · +\(got) Shards", symbol: "star.fill"))
         }
         checkBadges()
@@ -81,7 +81,7 @@ final class GameStore: ObservableObject {
         let before = level
         state.xp += n
         if level > before {
-            let got = Explorer.shared.award(100 * level)
+            let got = Explorer.shared.award(30 * level)
             celebrate(Celebration(title: "Level \(level)!", detail: "You're now a \(title(for: level)) · +\(got) Shards", symbol: "star.fill"))
         }
         scheduleSave()
@@ -164,7 +164,7 @@ final class GameStore: ObservableObject {
             if p.current >= p.target {
                 state.badges[b.id] = Date()
                 state.xp += 100
-                let got = Explorer.shared.award(100)
+                let got = Explorer.shared.award(40)
                 celebrate(Celebration(title: "Badge: \(b.title)", detail: "+100 XP · +\(got) Shards", symbol: b.symbol))
             }
         }
@@ -239,7 +239,7 @@ struct Badge: Identifiable {
             (Double(g.state.chests), 5) },
         Badge(id: "gem", title: "Gem finder", detail: "Find a rare gem", symbol: "diamond.fill", hue: 0.75) { g, _ in
             (Double(g.state.gems), 1) },
-        Badge(id: "zone1", title: "Conqueror", detail: "Conquer a zone (50% uncovered)", symbol: "flag.fill", hue: 0.75) { _, _ in
+        Badge(id: "zone1", title: "Conqueror", detail: "Conquer a zone (65% uncovered)", symbol: "flag.fill", hue: 0.75) { _, _ in
             (Double(ZoneBook.shared.count(atLeast: .gold)), 1) },
         Badge(id: "zone10", title: "Ten zones", detail: "Earn Bronze in 10 zones", symbol: "square.grid.3x3", hue: 0.75) { _, _ in
             (Double(ZoneBook.shared.count(atLeast: .bronze)), 10) },
@@ -270,10 +270,10 @@ struct Treasure: Identifiable, Equatable {
         }
         var shards: Int {
             switch self {
-            case .chest: return 150
-            case .gem: return 500
-            case .landmark: return 200
-            case .bounty: return 250
+            case .chest: return 50
+            case .gem: return 150
+            case .landmark: return 75
+            case .bounty: return 100
             }
         }
     }

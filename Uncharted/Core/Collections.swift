@@ -27,6 +27,17 @@ final class CollectionBook: ObservableObject {
             case .stadiums: return "sportscourt"
             }
         }
+        /// What to type into Apple Maps search for this category.
+        var query: String {
+            switch self {
+            case .parks: return "park"
+            case .museums: return "museum"
+            case .coffee: return "coffee"
+            case .libraries: return "library"
+            case .beaches: return "beach"
+            case .stadiums: return "stadium"
+            }
+        }
         var filter: [MKPointOfInterestCategory] {
             switch self {
             case .parks: return [.park, .nationalPark]
@@ -55,22 +66,26 @@ final class CollectionBook: ObservableObject {
         let area: String
         var places: [Place]
         var paidTiers: Int = 0
-        var title: String { "\(category.name) of \(area)" }
+        var title: String { area == "your area" ? "\(category.name) near you" : "\(category.name) of \(area)" }
         var foundCount: Int { places.filter { $0.found != nil }.count }
         /// Find 5, then 10, then all of them.
         var tiers: [(count: Int, reward: Int)] {
             var t: [(Int, Int)] = []
-            if places.count > 5 { t.append((5, 300)) }
-            if places.count > 10 { t.append((10, 600)) }
-            t.append((places.count, 1500))
+            if places.count > 5 { t.append((5, 120)) }
+            if places.count > 10 { t.append((10, 250)) }
+            t.append((places.count, 600))
             return t
         }
     }
 
     @Published private(set) var sets: [PlaceSet] = []
+    /// True while looking up places; shown on the Found tab.
+    @Published private(set) var searching = false
+    @Published private(set) var lastError: String?
     private var searchedAreas: [String] = []
-    private var searching = false
+    private var failedAt: [String: Date] = [:]
     private var queue: [(Category, String, CLLocationCoordinate2D)] = []
+    private var madeThisRound = 0
 
     private let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var fileURL: URL { docs.appendingPathComponent("collections.json") }
@@ -85,29 +100,49 @@ final class CollectionBook: ObservableObject {
     private init() {
         if let d = try? Data(contentsOf: fileURL), let s = try? JSONDecoder().decode(Saved.self, from: d) {
             sets = s.sets
-            searchedAreas = s.areas
+            // Older versions marked cities as done even when the search failed; only keep cities that have sets.
+            searchedAreas = s.areas.filter { area in s.sets.contains { $0.area == area } }
         }
     }
 
     // MARK: Building sets
 
     /// The first time you're in a city, look up its parks, museums and so on.
-    func prepare(city: String, at c: CLLocationCoordinate2D) {
-        guard !city.isEmpty, !searchedAreas.contains(city) else { return }
-        searchedAreas.append(city)
-        for cat in Category.allCases { queue.append((cat, city, c)) }
-        save()
+    /// A city only counts as done once a search worked; failures are retried after 10 minutes.
+    func prepare(city: String, at c: CLLocationCoordinate2D, force: Bool = false) {
+        guard !city.isEmpty, !searchedAreas.contains(city), queue.isEmpty, !searching else { return }
+        if !force, let f = failedAt[city], Date().timeIntervalSince(f) < 600 { return }
+        madeThisRound = 0
+        lastError = nil
+        for cat in Category.allCases where !sets.contains(where: { $0.id == "\(cat.rawValue)-\(city)" }) {
+            queue.append((cat, city, c))
+        }
         next()
     }
 
+    /// The Found tab's "Look for collections here" button.
+    func searchHere() {
+        guard let loc = Tracker.shared.location?.coordinate else {
+            lastError = "Uncharted doesn't know where you are yet. Check that location is allowed."
+            return
+        }
+        prepare(city: PlaceBook.shared.current?.city ?? "your area", at: loc, force: true)
+    }
+
     private func next() {
-        guard !searching, !queue.isEmpty else { return }
+        guard !searching else { return }
+        guard !queue.isEmpty else { return }
         searching = true
         let (cat, city, c) = queue.removeFirst()
-        let request = MKLocalPointsOfInterestRequest(center: c, radius: 9000)
+        // Apple's regular map search, the same as typing "park" into Maps. (The points-of-interest request is unreliable.)
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = cat.query
+        request.region = MKCoordinateRegion(center: c, latitudinalMeters: 16_000, longitudinalMeters: 16_000)
+        request.resultTypes = .pointOfInterest
         request.pointOfInterestFilter = MKPointOfInterestFilter(including: cat.filter)
-        MKLocalSearch(request: request).start { response, _ in
+        MKLocalSearch(request: request).start { response, error in
             DispatchQueue.main.async {
+                if response == nil, error != nil { self.failedAt[city] = Date() }
                 let here = CLLocation(latitude: c.latitude, longitude: c.longitude)
                 let items = (response?.mapItems ?? [])
                     .filter { $0.name != nil }
@@ -125,10 +160,22 @@ final class CollectionBook: ObservableObject {
                 // Only worth a set if there are at least 3 places.
                 if picked.count >= 3 {
                     self.sets.append(PlaceSet(id: "\(cat.rawValue)-\(city)", category: cat, area: city, places: picked))
+                    self.madeThisRound += 1
                     self.save()
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                     self.searching = false
+                    if self.queue.isEmpty {
+                        // Done with this city: remember it only if something worked.
+                        if self.madeThisRound > 0 || self.sets.contains(where: { $0.area == city }) {
+                            self.searchedAreas.append(city)
+                            self.failedAt[city] = nil
+                        } else {
+                            self.failedAt[city] = Date()
+                            self.lastError = "Couldn't reach Apple Maps search. Check your connection and try again."
+                        }
+                        self.save()
+                    }
                     self.next()
                 }
             }
@@ -147,10 +194,10 @@ final class CollectionBook: ObservableObject {
                 sets[si].places[pi].found = Date()
                 sets[si].places[pi].mode = mode.rawValue
                 let place = sets[si].places[pi]
-                GameStore.shared.addXP(200)
-                let got = Explorer.shared.award(100)
+                GameStore.shared.addXP(150)
+                let got = Explorer.shared.award(40)
                 GameStore.shared.celebrate(GameStore.Celebration(title: "Found: \(place.name)",
-                                                                 detail: "\(sets[si].title) · +200 XP · +\(got) Shards",
+                                                                 detail: "\(sets[si].title) · +150 XP · +\(got) Shards",
                                                                  symbol: sets[si].category.symbol))
                 fetchPhoto(for: place)
                 payTiers(si)

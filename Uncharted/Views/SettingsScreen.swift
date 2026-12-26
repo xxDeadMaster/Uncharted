@@ -51,7 +51,7 @@ struct SettingsScreen: View {
                         Text("\(g.label) · \(Units.area(g.km2))").tag(g.km2)
                     }
                 } label: {
-                    label("Daily goal", "New ground to fill your ring each day (+50 Shards)")
+                    label("Daily goal", "New ground to fill your ring each day (+25 Shards)")
                 }
                 Toggle(isOn: $weeklyRecap) { label("Weekly recap", "A summary of your week, Sunday at 6 PM") }
                     .onChange(of: weeklyRecap) { _, _ in Recap.schedule() }
@@ -135,7 +135,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.6")
+                Text("Uncharted 1.7")
             }
             .listRowBackground(Theme.surface)
         }

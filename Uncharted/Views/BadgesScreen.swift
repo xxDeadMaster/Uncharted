@@ -68,7 +68,7 @@ struct BadgesScreen: View {
             Emblem(symbol: t.kind.symbol, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.kind == .landmark ? t.title : kindName(t.kind)).font(.system(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
-                Text("\(hunter.distanceText(t, from: tracker.location?.coordinate)) · \(t.kind == .landmark ? "visit to collect" : (t.kind == .bounty ? "today only · +250 Shards" : "hidden in the fog"))")
+                Text("\(hunter.distanceText(t, from: tracker.location?.coordinate)) · \(t.kind == .landmark ? "visit to collect" : (t.kind == .bounty ? "today only · +100 Shards" : "hidden in the fog"))")
                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
             }
             Spacer()

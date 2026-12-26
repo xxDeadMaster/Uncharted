@@ -30,6 +30,7 @@ final class Explorer: ObservableObject {
         var shardsByDay: [Int: Int] = [:]
         var bounty: Bounty?
         var headStart = false
+        var carry: Double?
     }
 
     @Published private(set) var state = State()
@@ -70,6 +71,7 @@ final class Explorer: ObservableObject {
         let past = min(3000, GameStore.shared.state.xp / 5)
         state.shards += 300 + past
         state.earned += 300 + past
+        state.carry = 0
     }
 
     // MARK: Owning and equipping
@@ -168,11 +170,14 @@ final class Explorer: ObservableObject {
     var todayShards: Int { state.shardsByDay[Geo.dayNumber()] ?? 0 }
 
     /// New ground pays Shards. Walking reveals the finest cells, so it pays the most per mile.
+    /// Roughly: 1 mile on foot ≈ 35 Shards, 10 miles by car ≈ 50, a flight ≈ 15–40.
     func earn(from r: RevealResult, cap: Int? = nil) {
-        var base = r.fine + r.road + r.sky * 2
-        if let cap { base = min(base, cap) }
-        guard base > 0 else { return }
-        add(base)
+        guard r.fine + r.road + r.sky > 0 else { return }
+        var total = (state.carry ?? 0) + Double(r.fine) * 0.35 + Double(r.road) * 0.15 + Double(r.sky) * 0.5
+        if let cap { total = min(total, Double(cap)) }
+        let whole = Int(total)
+        state.carry = total - Double(whole)
+        if whole > 0 { add(whole) }
         checkGoal()
     }
 
@@ -199,7 +204,7 @@ final class Explorer: ObservableObject {
         let today = Geo.dayNumber()
         guard state.goalPaidDay != today, GameStore.shared.today >= DailyGoal.currentKm2 else { return }
         state.goalPaidDay = today
-        let got = add(50)
+        let got = add(25)
         GameStore.shared.celebrate(GameStore.Celebration(title: "Daily goal reached", detail: "+\(got) Shards", symbol: "target"))
         SharedData.publish(force: true)
     }

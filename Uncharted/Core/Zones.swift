@@ -10,17 +10,17 @@ enum ZoneTier: Int, CaseIterable {
     var threshold: Double {
         switch self {
         case .none: return 0
-        case .bronze: return 0.10
-        case .silver: return 0.25
-        case .gold: return 0.50
+        case .bronze: return 0.20
+        case .silver: return 0.40
+        case .gold: return 0.65
         }
     }
     var reward: Int {
         switch self {
         case .none: return 0
-        case .bronze: return 200
-        case .silver: return 500
-        case .gold: return 1500
+        case .bronze: return 150
+        case .silver: return 350
+        case .gold: return 1000
         }
     }
     var name: String {
@@ -45,7 +45,7 @@ enum ZoneTier: Int, CaseIterable {
     var next: ZoneTier? { ZoneTier(rawValue: rawValue + 1) }
 }
 
-/// A square of the map (~1 km, about the size of a neighborhood) you can conquer by uncovering it.
+/// A square of the map (about a mile across) you can conquer by uncovering it on the ground.
 struct Zone: Identifiable, Equatable {
     let id: String
     let x: Int
@@ -63,7 +63,7 @@ struct Zone: Identifiable, Equatable {
 
 final class ZoneBook: ObservableObject {
     static let shared = ZoneBook()
-    static let z = 15
+    static let z = 14
 
     struct Record: Codable {
         var name: String?
@@ -81,7 +81,7 @@ final class ZoneBook: ObservableObject {
     private let geocoder = CLGeocoder()
     private var saveWork: DispatchWorkItem?
     private var fileURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("zones.json")
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("zones-v2.json")
     }
 
     private init() {
@@ -94,6 +94,8 @@ final class ZoneBook: ObservableObject {
 
     /// Called as you move. Works out the zone you're in, how much of it is uncovered, and pays out medals.
     func update(at c: CLLocationCoordinate2D, revealed: Bool) {
+        // Zones are for exploring on the ground; flying over one doesn't count.
+        guard Tracker.shared.mode != .flying else { return }
         let cell = Geo.cell(MKMapPoint(c), z: Self.z)
         let id = "\(cell.x)-\(cell.y)"
         let moved = current?.id != id
@@ -124,22 +126,22 @@ final class ZoneBook: ObservableObject {
         scheduleSave()
     }
 
-    /// How much of a zone is uncovered, 0…1. A zone is 8×8 road cells or 32×32 fine cells, and they never overlap.
+    /// How much of a zone is uncovered on the ground, 0…1. A zone (z14) is a quarter of a z13 bucket:
+    /// 16×16 road cells or 64×64 fine cells, which never overlap. Area cleared from a plane doesn't count.
     static func fraction(x: Int, y: Int) -> Double {
-        let bx = x >> 2, by = y >> 2, zx = x & 3, zy = y & 3
+        let bx = x >> 1, by = y >> 1, zx = x & 1, zy = y & 1
         guard let b = FogStore.shared.buckets[Geo.bucketKey(x: bx, y: by)] else { return 0 }
-        if b.fullDay != nil { return 1 }
         var road = 0
         for k in b.road.keys {
             let lx = Int(k) >> 5, ly = Int(k) & 31
-            if lx >> 3 == zx && ly >> 3 == zy { road += 1 }
+            if lx >> 4 == zx && ly >> 4 == zy { road += 1 }
         }
         var fine = 0
         for k in b.fine.keys {
             let lx = Int(k) >> 7, ly = Int(k) & 127
-            if lx >> 5 == zx && ly >> 5 == zy { fine += 1 }
+            if lx >> 6 == zx && ly >> 6 == zy { fine += 1 }
         }
-        return min(1, Double(road) / 64 + Double(fine) / 1024)
+        return min(1, Double(road) / 256 + Double(fine) / 4096)
     }
 
     /// Refreshes every zone's percentage (for the Zones screen).

@@ -208,7 +208,7 @@ struct ShopScreen: View {
     private var earnHint: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "figure.walk").font(.system(size: 13, weight: .light)).foregroundStyle(Theme.accent)
-            Text("Earn Shards by uncovering new ground. Walking pays the most per mile. Caches +150, gems +500, landmarks +200, the daily bounty +250, zones up to +1,500, and every level up pays out too.")
+            Text("Earn Shards by uncovering new ground (walking pays the most per mile), plus caches, gems, landmarks, the daily bounty, zones, collections, quests and level-ups. Big items take weeks of exploring.")
                 .font(.system(size: 12)).foregroundStyle(Theme.dim)
         }
         .padding(14)

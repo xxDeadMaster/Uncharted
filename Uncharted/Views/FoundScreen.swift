@@ -20,10 +20,19 @@ struct FoundScreen: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenHeader(caps: "\(book.totalFound) place\(book.totalFound == 1 ? "" : "s") found", title: "Found")
                     if book.sets.isEmpty {
-                        EmptyState(symbol: "binoculars", title: "Collections are on the way",
-                                   detail: tracker.hasAny ? "Once Uncharted knows which city you're in, it gathers its parks, museums, coffee stops and more into sets to find."
+                        EmptyState(symbol: "binoculars", title: book.searching ? "Looking around…" : "No collections yet",
+                                   detail: tracker.hasAny ? "Uncharted gathers nearby parks, museums, coffee stops and more into sets to find. It needs an internet connection."
                                                           : "Allow location so Uncharted can find collections near you.")
+                    }
+                    if let err = book.lastError {
+                        Text(err).font(.system(size: 13)).foregroundStyle(Theme.streak)
+                    }
+                    if !book.searching {
+                        LineButton(title: "Look for collections here") { book.searchHere() }
                     } else {
+                        HStack(spacing: 8) { ProgressView().tint(Theme.accent); Text("Searching nearby…").font(.system(size: 13)).foregroundStyle(Theme.dim) }
+                    }
+                    if !book.sets.isEmpty {
                         if !book.recent.isEmpty {
                             SectionLabel(text: "Recently found")
                             ScrollView(.horizontal) {
@@ -221,8 +230,8 @@ struct FoundPlaceView: View {
                                 .font(.system(size: 13)).foregroundStyle(Theme.dim)
                         }
                         HStack(spacing: 10) {
-                            StatTile(title: "XP", value: "+200")
-                            StatTile(title: "Shards", value: "+100")
+                            StatTile(title: "XP", value: "+150")
+                            StatTile(title: "Shards", value: "+40")
                         }
                         PhotosPicker(selection: $pick, matching: .images) {
                             HStack(spacing: 8) {

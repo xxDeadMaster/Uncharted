@@ -31,7 +31,7 @@ final class QuestBook: ObservableObject {
         var bonusPaid = false
     }
 
-    static let bonus = 500
+    static let bonus = 250
 
     @Published private(set) var state = State()
     private var lastCheck = Date.distantPast
@@ -67,14 +67,14 @@ final class QuestBook: ObservableObject {
     /// Three different quests, the same for this week every time.
     private static func pick(week: Int) -> [Quest] {
         let pool: [Quest] = [
-            Quest(kind: .area, target: 0.26, reward: 400),        // 0.1 mi²
-            Quest(kind: .walk, target: 8_047, reward: 400),        // 5 mi
-            Quest(kind: .drive, target: 40_234, reward: 300),      // 25 mi
-            Quest(kind: .caches, target: 3, reward: 450),
-            Quest(kind: .landmark, target: 2, reward: 350),
-            Quest(kind: .zones, target: 2, reward: 500),
-            Quest(kind: .activeDays, target: 4, reward: 350),
-            Quest(kind: .goalDays, target: 3, reward: 450)
+            Quest(kind: .area, target: 0.26, reward: 200),        // 0.1 mi²
+            Quest(kind: .walk, target: 8_047, reward: 200),        // 5 mi
+            Quest(kind: .drive, target: 40_234, reward: 150),      // 25 mi
+            Quest(kind: .caches, target: 3, reward: 200),
+            Quest(kind: .landmark, target: 2, reward: 175),
+            Quest(kind: .zones, target: 2, reward: 250),
+            Quest(kind: .activeDays, target: 4, reward: 175),
+            Quest(kind: .goalDays, target: 3, reward: 200)
         ]
         var seed = UInt64(truncatingIfNeeded: week) &* 0x9E37_79B9_7F4A_7C15 | 1
         var bag = pool
