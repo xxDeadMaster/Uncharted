@@ -183,12 +183,13 @@ struct ShopScreen: View {
 
     @ViewBuilder private var activeBoosts: some View {
         let s = explorer.state
-        if s.freezes > 0 || explorer.doubleActive || explorer.radarActive {
+        if s.freezes > 0 || explorer.doubleActive || explorer.radarActive || explorer.luckyActive {
             VStack(alignment: .leading, spacing: 10) {
                 Caps(text: "Active")
                 if s.freezes > 0 { boostRow("snowflake", "\(s.freezes) streak freeze\(s.freezes == 1 ? "" : "s") ready", nil) }
                 if explorer.doubleActive, let d = s.doubleUntil { boostRow("bolt.fill", "2× Shards", d) }
                 if explorer.radarActive, let d = s.radarUntil { boostRow("scope", "Treasure radar", d) }
+                if explorer.luckyActive, let d = s.luckyUntil { boostRow("leaf.fill", "Lucky day", d) }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,7 +209,7 @@ struct ShopScreen: View {
     private var earnHint: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "figure.walk").font(.system(size: 13, weight: .light)).foregroundStyle(Theme.accent)
-            Text("Earn Shards by uncovering new ground (walking pays the most per mile), plus caches, gems, landmarks, the daily bounty, zones, collections, quests and level-ups. Big items take weeks of exploring.")
+            Text("Earn Shards by uncovering new ground (walking pays the most per mile), plus caches, gems, landmarks, the daily bounty, collections, quests and level-ups. Big items take weeks of exploring.")
                 .font(.system(size: 12)).foregroundStyle(Theme.dim)
         }
         .padding(14)
@@ -262,6 +263,8 @@ struct ItemSheet: View {
         case .equipped:
             if item.kind == .title {
                 LineButton(title: "Show my level title instead") { explorer.unequipTitle(); dismiss() }
+            } else if item.kind == .companion {
+                LineButton(title: "Leave at home") { explorer.unequipCompanion(); dismiss() }
             } else {
                 Label("Equipped", systemImage: "checkmark").font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Theme.accent).frame(maxWidth: .infinity, minHeight: 52)

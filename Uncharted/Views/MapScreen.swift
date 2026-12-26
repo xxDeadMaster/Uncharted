@@ -9,10 +9,7 @@ struct MapScreen: View {
     @ObservedObject private var hunter = TreasureHunter.shared
     @ObservedObject private var explorer = Explorer.shared
     @ObservedObject private var trips = TripStore.shared
-    @ObservedObject private var zones = ZoneBook.shared
     @ObservedObject private var weather = WeatherWatch.shared
-    @State private var showZones = false
-    @AppStorage(SettingKey.showZones) private var showAllZones = false
     // Time machine
     @State private var timeMachine = false
     @State private var tmDay = 0.0
@@ -36,12 +33,11 @@ struct MapScreen: View {
                        cutoffDay: timeMachine ? Int(tmDay) : nil, recenter: recenter,
                        marker: explorer.equipped(.marker),
                        effect: explorer.equipped(.effect)?.value ?? "pulse",
+                       companion: explorer.equipped(.companion),
                        trail: trailStyle,
                        trailPoints: trailPoints,
                        course: tracker.location?.course ?? -1,
-                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard,
-                       zone: zones.current?.rect,
-                       allZones: showAllZones ? zones.zones : [])
+                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard)
                 .ignoresSafeArea()
 
             if style == .snow || weather.condition == .snow {
@@ -99,12 +95,6 @@ struct MapScreen: View {
                 if banner?.id == c.id { withAnimation(.easeInOut) { banner = nil } }
             }
         }
-        .sheet(isPresented: $showZones) {
-            ZonesView(showsClose: true)
-                .presentationDetents([.large])
-                .presentationBackground(Theme.ground)
-                .presentationCornerRadius(30)
-        }
         .confirmationDialog("Your maps", isPresented: $showStyles, titleVisibility: .visible) {
             ForEach(explorer.ownedMaps) { s in
                 Button(s == style ? "\(s.label) ✓" : s.label) {
@@ -146,23 +136,6 @@ struct MapScreen: View {
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .glassCard(14)
                     .padding(.top, 8)
-                }
-                if let z = zones.current {
-                    Button { showZones = true } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: z.tier == .none ? "square.dashed" : "medal.fill")
-                                .font(.system(size: 11, weight: .light))
-                                .foregroundStyle(z.tier == .none ? Theme.accent : z.tier.color)
-                            Text("\(z.name) · \(Int((z.fraction * 100).rounded()))%")
-                                .font(.system(size: 12)).lineLimit(1)
-                                .foregroundStyle(Theme.text)
-                        }
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .glassCard(14)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 4)
-                    .accessibilityLabel("Zone \(z.name), \(Int(z.fraction * 100)) percent uncovered. Show zones")
                 }
                 if let w = weather.condition, weather.bonusActive {
                     HStack(spacing: 6) {
@@ -279,7 +252,6 @@ struct MapScreen: View {
                 }
             }
             Divider()
-            Toggle(isOn: $showAllZones) { Label("Show my zones", systemImage: "square.grid.3x3") }
             if let e = SeasonEvent.current {
                 Label("\(e.name) event until \(e.endText)", systemImage: e.symbol)
             } else {

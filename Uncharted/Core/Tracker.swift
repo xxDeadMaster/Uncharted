@@ -145,7 +145,6 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
 
         trips(loc, moved: moved, newKm2: result.newKm2)
-        ZoneBook.shared.update(at: loc.coordinate, revealed: !result.isEmpty)
 
         WeatherWatch.shared.refresh(at: loc)
         if lastPlaceLookup == nil || lastPlaceLookup!.distance(from: loc) > 2000 {
@@ -184,15 +183,38 @@ final class Tracker: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
+    // A trip ends after 5 minutes without real movement (40 m or more). iOS stops sending
+    // locations when you stand still, so a timer checks too, not just new location updates.
+    private var anchor: CLLocation?
+    private var tripTimer: Timer?
+
+    func checkTripTimeout() {
+        guard let a = anchor, TripStore.shared.active != nil, Date().timeIntervalSince(a.timestamp) > 300 else { return }
+        TripStore.shared.finish(at: a.coordinate)
+        LiveTrip.shared.end()
+    }
+
+    private func startTripTimer() {
+        guard tripTimer == nil else { return }
+        tripTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.checkTripTimeout() }
+    }
+
     private func trips(_ loc: CLLocation, moved: Double, newKm2: Double) {
         let store = TripStore.shared
-        if mode == .stationary {
-            if stillSince == nil { stillSince = loc.timestamp }
-            if let s = stillSince, loc.timestamp.timeIntervalSince(s) > 300 { store.finish(at: loc.coordinate) }
-        } else {
+        startTripTimer()
+        // A long gap since you last moved: close the old trip before anything new starts.
+        if let a = anchor, loc.timestamp.timeIntervalSince(a.timestamp) > 300, a.distance(from: loc) >= 40 {
+            store.finish(at: a.coordinate)
+        }
+        let reallyMoved = anchor.map { $0.distance(from: loc) >= 40 } ?? true
+        if reallyMoved && mode != .stationary {
+            anchor = loc
             stillSince = nil
             if store.active == nil { store.begin(at: loc.coordinate, time: loc.timestamp) }
+        } else if anchor == nil {
+            anchor = loc
         }
+        checkTripTimeout()
         if store.active != nil {
             store.add(loc.coordinate, meters: mode == .stationary ? 0 : moved,
                       mode: mode == .stationary ? .walking : mode, newKm2: newKm2, time: loc.timestamp)

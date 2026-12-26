@@ -26,6 +26,7 @@ final class Explorer: ObservableObject {
         var frozenDays: [Int] = []
         var doubleUntil: Date?
         var radarUntil: Date?
+        var luckyUntil: Date?
         var goalPaidDay = 0
         var shardsByDay: [Int: Int] = [:]
         var bounty: Bounty?
@@ -125,11 +126,12 @@ final class Explorer: ObservableObject {
         case "boost.freeze": state.freezes += 1
         case "boost.radar": state.radarUntil = max(state.radarUntil ?? Date(), Date()).addingTimeInterval(86_400)
         case "boost.double": state.doubleUntil = max(state.doubleUntil ?? Date(), Date()).addingTimeInterval(86_400)
+        case "boost.lucky": state.luckyUntil = max(state.luckyUntil ?? Date(), Date()).addingTimeInterval(86_400)
         default:
             state.owned.append(item.id)
             equip(item)
         }
-        if item.id == "boost.radar", let c = Tracker.shared.location?.coordinate {
+        if item.id == "boost.radar" || item.id == "boost.lucky", let c = Tracker.shared.location?.coordinate {
             TreasureHunter.shared.refresh(around: c, force: true)
         }
         save()
@@ -159,6 +161,13 @@ final class Explorer: ObservableObject {
         save()
     }
 
+    /// Leave your companion at home.
+    func unequipCompanion() {
+        state.equipped[ItemKind.companion.rawValue] = nil
+        save()
+        objectWillChange.send()
+    }
+
     var ownedMaps: [FogStyle] {
         Catalog.maps.filter(owns).compactMap { FogStyle(rawValue: $0.value) }
     }
@@ -167,6 +176,7 @@ final class Explorer: ObservableObject {
 
     var doubleActive: Bool { (state.doubleUntil ?? .distantPast) > Date() }
     var radarActive: Bool { (state.radarUntil ?? .distantPast) > Date() }
+    var luckyActive: Bool { (state.luckyUntil ?? .distantPast) > Date() }
     var todayShards: Int { state.shardsByDay[Geo.dayNumber()] ?? 0 }
 
     /// New ground pays Shards. Walking reveals the finest cells, so it pays the most per mile.

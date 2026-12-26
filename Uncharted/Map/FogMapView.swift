@@ -22,14 +22,11 @@ struct FogMapView: UIViewRepresentable {
     /// Your marker, its effect, and the trail behind you.
     var marker: ShopItem? = nil
     var effect: String = "pulse"
+    var companion: ShopItem? = nil
     var trail: String = "gold"
     var trailPoints: [CLLocationCoordinate2D] = []
     var course: Double = -1
     var mapType: MapType = .standard
-    /// The zone you're in, outlined.
-    var zone: MKMapRect? = nil
-    /// Every zone you've touched, colored by medal (when "Show my zones" is on).
-    var allZones: [Zone] = []
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -66,10 +63,9 @@ struct FogMapView: UIViewRepresentable {
         }
         c.marker = marker
         c.effect = effect
+        c.companion = companion
         c.updateUserView(on: map, course: course)
         c.syncTrail(trailPoints, style: trail, on: map)
-        c.syncZone(zone, on: map)
-        c.syncAllZones(allZones, on: map)
         if c.renderer?.cutoffDay != cutoffDay {
             c.renderer?.cutoffDay = cutoffDay
             c.renderer?.setNeedsDisplay()
@@ -103,8 +99,10 @@ struct FogMapView: UIViewRepresentable {
         var recenter = 0
         var marker: ShopItem?
         var effect = "pulse"
+        var companion: ShopItem?
         private var shownMarker: String?
         private var shownEffect: String?
+        private var shownCompanion: String?
         private var trailLine: MKPolyline?
         private var trailStyle = ""
         private var trailCount = -1
@@ -137,52 +135,13 @@ struct FogMapView: UIViewRepresentable {
             map.addOverlay(line, level: .aboveLabels)
         }
 
-        private var zoneShapes: [MKPolygon] = []
-        private var zonesKey = ""
-
-        func syncAllZones(_ zones: [Zone], on map: MKMapView) {
-            let key = zones.map { "\($0.id):\($0.tier.rawValue)" }.joined(separator: ",")
-            guard key != zonesKey else { return }
-            zonesKey = key
-            map.removeOverlays(zoneShapes)
-            zoneShapes = zones.map { z in
-                var pts = z.corners.map { MKMapPoint($0) }
-                let shape = MKPolygon(points: &pts, count: pts.count)
-                shape.title = "tier-\(z.tier.rawValue)"
-                return shape
-            }
-            map.addOverlays(zoneShapes, level: .aboveLabels)
-        }
-
-        private var zoneShape: MKPolygon?
-        private var zoneRect: MKMapRect?
-
-        func syncZone(_ rect: MKMapRect?, on map: MKMapView) {
-            let same: Bool = {
-                switch (rect, zoneRect) {
-                case (nil, nil): return true
-                case let (a?, b?): return a.origin.x == b.origin.x && a.origin.y == b.origin.y && a.size.width == b.size.width
-                default: return false
-                }
-            }()
-            guard !same else { return }
-            zoneRect = rect
-            if let z = zoneShape { map.removeOverlay(z) }
-            zoneShape = nil
-            guard let r = rect else { return }
-            var pts = [MKMapPoint(x: r.minX, y: r.minY), MKMapPoint(x: r.maxX, y: r.minY),
-                       MKMapPoint(x: r.maxX, y: r.maxY), MKMapPoint(x: r.minX, y: r.maxY)]
-            let shape = MKPolygon(points: &pts, count: 4)
-            zoneShape = shape
-            map.addOverlay(shape, level: .aboveLabels)
-        }
-
         func updateUserView(on map: MKMapView, course: Double) {
             guard let view = map.view(for: map.userLocation) as? ExplorerMarkerView else { return }
-            if shownMarker != marker?.id || shownEffect != effect {
+            if shownMarker != marker?.id || shownEffect != effect || shownCompanion != companion?.id {
                 shownMarker = marker?.id
                 shownEffect = effect
-                view.configure(marker: marker, effect: effect)
+                shownCompanion = companion?.id
+                view.configure(marker: marker, effect: effect, companion: companion)
             }
             view.point(course: course, mapHeading: map.camera.heading)
         }
@@ -213,23 +172,6 @@ struct FogMapView: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let r = renderer, overlay === self.overlay { return r }
             if let line = overlay as? MKPolyline { return TrailStyle.renderer(for: line, style: trailStyle) }
-            if let zone = overlay as? MKPolygon, let t = zone.title, t.hasPrefix("tier-") {
-                let tier = ZoneTier(rawValue: Int(t.dropFirst(5)) ?? 0) ?? .none
-                let color = UIColor(tier == .none ? Theme.accent : tier.color)
-                let r = MKPolygonRenderer(polygon: zone)
-                r.strokeColor = color.withAlphaComponent(0.8)
-                r.fillColor = color.withAlphaComponent(tier == .none ? 0.08 : 0.22)
-                r.lineWidth = 1
-                return r
-            }
-            if let zone = overlay as? MKPolygon {
-                let r = MKPolygonRenderer(polygon: zone)
-                r.strokeColor = TreasureIcon.accent.withAlphaComponent(0.75)
-                r.fillColor = TreasureIcon.accent.withAlphaComponent(0.04)
-                r.lineWidth = 1.5
-                r.lineDashPattern = [6, 6]
-                return r
-            }
             return MKOverlayRenderer(overlay: overlay)
         }
 
@@ -239,9 +181,10 @@ struct FogMapView: UIViewRepresentable {
                 let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? ExplorerMarkerView)
                     ?? ExplorerMarkerView(annotation: annotation, reuseIdentifier: id)
                 view.annotation = annotation
-                view.configure(marker: marker, effect: effect)
+                view.configure(marker: marker, effect: effect, companion: companion)
                 shownMarker = marker?.id
                 shownEffect = effect
+                shownCompanion = companion?.id
                 return view
             }
             guard let t = annotation as? TreasureAnnotation else { return nil }
@@ -265,6 +208,9 @@ enum TreasureIcon {
 
     static func image(for kind: Treasure.Kind) -> UIImage {
         let size = CGSize(width: 44, height: 44)
+        if let art = UIImage(named: "treasure-\(kind.rawValue)") {
+            return UIGraphicsImageRenderer(size: size).image { _ in art.draw(in: CGRect(origin: .zero, size: size)) }
+        }
         return UIGraphicsImageRenderer(size: size).image { _ in
             let outer = CGRect(origin: .zero, size: size)
             gold.withAlphaComponent(0.14).setFill()

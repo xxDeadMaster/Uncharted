@@ -202,7 +202,14 @@ enum FogTextures {
     static let ink: CGImage? = make(frequency: 5, colors: (CIColor(red: 0.36, green: 0.36, blue: 0.38, alpha: 0.55),
                                                            CIColor(red: 0.92, green: 0.91, blue: 0.88, alpha: 0.2)))
     /// Snow: fine drifts with tiny sparkles, not puffy clouds.
-    static let snow: CGImage? = snowTexture()
+    static let snow: CGImage? = speckled(drift: (CIColor(red: 0.80, green: 0.85, blue: 0.93, alpha: 0.35),
+                                                 CIColor(red: 0.36, green: 0.42, blue: 0.53, alpha: 0.35)), frequency: 22)
+    static let starfield: CGImage? = speckled(drift: (CIColor(red: 0.30, green: 0.20, blue: 0.55, alpha: 0.45),
+                                                      CIColor(red: 0.01, green: 0.02, blue: 0.07, alpha: 0.6)), frequency: 5)
+    static let desert: CGImage? = make(frequency: 10, colors: (CIColor(red: 0.98, green: 0.88, blue: 0.68, alpha: 0.8),
+                                                               CIColor(red: 0.74, green: 0.52, blue: 0.30, alpha: 0.6)))
+    static let jungle: CGImage? = make(frequency: 9, colors: (CIColor(red: 0.30, green: 0.62, blue: 0.34, alpha: 0.6),
+                                                              CIColor(red: 0.02, green: 0.10, blue: 0.05, alpha: 0.6)))
     static let ember: CGImage? = make(frequency: 5, colors: (CIColor(red: 0.62, green: 0.16, blue: 0.05, alpha: 0.55),
                                                              CIColor(red: 0.04, green: 0.03, blue: 0.03, alpha: 0.4)))
     static let ocean: CGImage? = make(frequency: 4, colors: (CIColor(red: 0.12, green: 0.36, blue: 0.56, alpha: 0.6),
@@ -215,13 +222,12 @@ enum FogTextures {
     static let blossom: CGImage? = make(frequency: 6, colors: (CIColor(red: 1.0, green: 0.93, blue: 0.96, alpha: 0.9),
                                                                CIColor(red: 0.95, green: 0.62, blue: 0.75, alpha: 0.55)))
 
-    private static func snowTexture() -> CGImage? {
+    private static func speckled(drift: (CIColor, CIColor), frequency: Double) -> CGImage? {
         let size = 256.0
         let rect = CGRect(x: 0, y: 0, width: size, height: size)
         guard let noise = CIFilter(name: "CIRandomGenerator")?.outputImage else { return nil }
         // Gentle drifts: a light blur of the noise, low contrast, cool tones.
-        guard let drifts = make(frequency: 22, colors: (CIColor(red: 0.80, green: 0.85, blue: 0.93, alpha: 0.35),
-                                                        CIColor(red: 0.36, green: 0.42, blue: 0.53, alpha: 0.35))) else { return nil }
+        guard let drifts = make(frequency: frequency, colors: drift) else { return nil }
         // Sparkles: keep only the brightest specks of raw noise.
         // One noise channel (evenly spread 0…1), then a steep curve so only values above ~0.98 light up (~1–2% of pixels).
         let red = CIVector(x: 1, y: 0, z: 0, w: 0)
@@ -299,6 +305,14 @@ extension FogStyle {
             return FogLook(base: c(0.08, 0.04, 0.11), texture: FogTextures.haunted, tile: 440, hole: .clean, rim: c(1.0, 0.55, 0.10, 0.55))
         case .blossom:
             return FogLook(base: c(0.98, 0.86, 0.90), texture: FogTextures.blossom, tile: 320, hole: .soft, rim: c(0.95, 0.45, 0.62, 0.12))
+        case .desert:
+            return FogLook(base: c(0.88, 0.72, 0.50), texture: FogTextures.desert, tile: 260, hole: .soft, rim: c(0.55, 0.36, 0.18, 0.12))
+        case .jungle:
+            return FogLook(base: c(0.05, 0.16, 0.09), texture: FogTextures.jungle, tile: 300, hole: .ragged, rim: c(0.02, 0.07, 0.03, 0.8))
+        case .blueprint:
+            return FogLook(base: c(0.09, 0.27, 0.56), grid: c(1, 1, 1, 0.14), gridStep: 20, hole: .clean, rim: c(1, 1, 1, 0.55))
+        case .starfield:
+            return FogLook(base: c(0.02, 0.025, 0.07), texture: FogTextures.starfield, tile: 240, hole: .soft, rim: c(0.65, 0.55, 1.0, 0.14))
         }
     }
 }

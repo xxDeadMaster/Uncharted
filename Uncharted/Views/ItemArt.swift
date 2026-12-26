@@ -6,13 +6,13 @@ struct MapSwatch: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: style.swatch, startPoint: .topLeading, endPoint: .bottomTrailing)
-            if style == .scanner || style == .neon {
+            if style == .scanner || style == .neon || style == .blueprint {
                 Canvas { ctx, size in
                     var p = Path()
                     let step: CGFloat = style == .neon ? 11 : 9
                     stride(from: 0.0, through: size.width, by: step).forEach { x in p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height)) }
                     stride(from: 0.0, through: size.height, by: step).forEach { y in p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y)) }
-                    let line = style == .neon ? Color(red: 0.95, green: 0.2, blue: 0.7).opacity(0.35) : Theme.accent.opacity(0.25)
+                    let line = style == .neon ? Color(red: 0.95, green: 0.2, blue: 0.7).opacity(0.35) : (style == .blueprint ? Color.white.opacity(0.22) : Theme.accent.opacity(0.25))
                     ctx.stroke(p, with: .color(line), lineWidth: 0.5)
                 }
             }
@@ -47,6 +47,10 @@ struct MapSwatch: View {
         case .gilded: return FogTextures.gilded
         case .haunted: return FogTextures.haunted
         case .blossom: return FogTextures.blossom
+        case .desert: return FogTextures.desert
+        case .jungle: return FogTextures.jungle
+        case .starfield: return FogTextures.starfield
+        case .blueprint: return nil
         case .scanner, .neon: return nil
         }
     }
@@ -56,6 +60,7 @@ struct MapSwatch: View {
         case .scanner: return Theme.accent.opacity(0.6)
         case .neon: return Color(red: 0.3, green: 0.9, blue: 1)
         case .ember, .haunted: return Color(red: 1, green: 0.45, blue: 0.12)
+        case .blueprint: return .white.opacity(0.8)
         default: return nil
         }
     }
@@ -85,6 +90,40 @@ struct FrameRing: View {
                 Circle().strokeBorder(AngularGradient(colors: Self.goldTones, center: .center), lineWidth: w).padding(w * 0.4)
             }
             .shadow(color: Theme.gold.opacity(0.4), radius: size * 0.12)
+        case "frost":
+            Circle().strokeBorder(AngularGradient(colors: [Color(red: 0.9, green: 0.97, blue: 1), Color(red: 0.55, green: 0.80, blue: 0.98), Color(red: 1, green: 1, blue: 1), Color(red: 0.45, green: 0.72, blue: 0.95), Color(red: 0.9, green: 0.97, blue: 1)], center: .center), lineWidth: w)
+                .shadow(color: Color(red: 0.6, green: 0.85, blue: 1).opacity(0.5), radius: size * 0.1)
+        case "laurel":
+            ZStack {
+                Circle().strokeBorder(Color(red: 0.25, green: 0.55, blue: 0.33), lineWidth: w * 0.6)
+                ForEach(0..<18, id: \.self) { i in
+                    Ellipse()
+                        .fill(LinearGradient(colors: [Color(red: 0.55, green: 0.85, blue: 0.55), Color(red: 0.22, green: 0.55, blue: 0.30)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: w * 1.1, height: w * 2.2)
+                        .rotationEffect(.degrees(35))
+                        .offset(y: -size / 2 + w * 0.6)
+                        .rotationEffect(.degrees(Double(i) * 20))
+                }
+            }
+        case "compass":
+            ZStack {
+                Circle().strokeBorder(AngularGradient(colors: Self.goldTones, center: .center), lineWidth: w)
+                ForEach(0..<24, id: \.self) { i in
+                    Capsule().fill(Color(red: 0.25, green: 0.16, blue: 0.06).opacity(0.75))
+                        .frame(width: max(1, w * 0.18), height: i % 6 == 0 ? w * 0.9 : w * 0.5)
+                        .offset(y: -size / 2 + w / 2)
+                        .rotationEffect(.degrees(Double(i) * 15))
+                }
+            }
+            .shadow(color: Theme.gold.opacity(0.3), radius: size * 0.08)
+        case "neon":
+            ZStack {
+                Circle().strokeBorder(Color(red: 1, green: 0.35, blue: 0.75), lineWidth: w * 0.55)
+                    .shadow(color: Color(red: 1, green: 0.35, blue: 0.75), radius: size * 0.06)
+                Circle().strokeBorder(Color(red: 0.35, green: 0.9, blue: 1), lineWidth: w * 0.45)
+                    .padding(w * 0.8)
+                    .shadow(color: Color(red: 0.35, green: 0.9, blue: 1), radius: size * 0.06)
+            }
         default:
             Circle().strokeBorder(Theme.hairline, lineWidth: 1)
         }
@@ -123,11 +162,37 @@ struct AvatarView: View {
     }
 }
 
+extension ShopItem {
+    /// The hand-drawn picture for this item, if it has one.
+    var artName: String? {
+        switch kind {
+        case .marker: return "marker-\(value)"
+        case .boost: return "boost-\(value)"
+        case .companion: return "companion-\(value)"
+        case .effect:
+            let names = ["pulse": "sonar", "ripple": "footprints", "sparkles": "stardust", "embers": "lantern", "halo": "ribbon", "compass": "compass"]
+            return names[value].map { "effect-\($0)" }
+        default: return nil
+        }
+    }
+    var art: UIImage? { artName.flatMap { UIImage(named: $0) } }
+}
+
 /// A preview of any Shop item.
 struct ItemPreview: View {
     let item: ShopItem
     var size: CGFloat = 64
     var body: some View {
+        if let art = item.art {
+            Image(uiImage: art).resizable().scaledToFit()
+                .frame(width: size * 0.9, height: size * 0.9)
+                .frame(width: size, height: size)
+        } else {
+            preview
+        }
+    }
+
+    @ViewBuilder private var preview: some View {
         switch item.kind {
         case .map:
             MapSwatch(style: FogStyle(rawValue: item.value) ?? .clouds)
@@ -153,7 +218,7 @@ struct ItemPreview: View {
         case .icon:
             IconSample(name: item.value)
                 .frame(width: size * 0.78, height: size * 0.78)
-        case .effect, .boost:
+        case .effect, .boost, .companion:
             Image(systemName: item.symbol)
                 .font(.system(size: size * 0.38, weight: .light))
                 .foregroundStyle(Theme.accent)
@@ -190,6 +255,20 @@ struct TrailSample: View {
                 shading = .color(Color(red: 0.55, green: 0.95, blue: 1))
             case "aurora":
                 shading = .linearGradient(Gradient(colors: [Color(red: 0.25, green: 0.9, blue: 0.75), Color(red: 0.55, green: 0.35, blue: 0.95), Color(red: 1, green: 0.45, blue: 0.7)]),
+                                          startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+                stroke.lineWidth = 4
+            case "footsteps":
+                shading = .color(Color(red: 0.89, green: 0.86, blue: 1.0))
+                stroke = StrokeStyle(lineWidth: 5, lineCap: .round, dash: [3, 9])
+            case "paws":
+                shading = .color(Color(red: 0.95, green: 0.72, blue: 0.48))
+                stroke = StrokeStyle(lineWidth: 6, lineCap: .round, dash: [0.1, 11])
+            case "starlight":
+                ctx.addFilter(.shadow(color: Color(red: 0.8, green: 0.85, blue: 1), radius: 4))
+                shading = .color(Color(red: 0.95, green: 0.96, blue: 1))
+                stroke.lineWidth = 1.5
+            case "rainbow":
+                shading = .linearGradient(Gradient(colors: [.red, .orange, .yellow, .green, .blue, .purple]),
                                           startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
                 stroke.lineWidth = 4
             default:

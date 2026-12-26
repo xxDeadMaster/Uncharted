@@ -5,7 +5,7 @@ final class QuestBook: ObservableObject {
     static let shared = QuestBook()
 
     enum Kind: String, Codable, CaseIterable {
-        case area, walk, drive, caches, landmark, zones, activeDays, goalDays
+        case area, walk, drive, caches, landmark, collections, activeDays, goalDays
     }
 
     struct Quest: Codable, Identifiable {
@@ -59,7 +59,7 @@ final class QuestBook: ObservableObject {
         let g = GameStore.shared.state
         state = State(week: week, quests: Self.pick(week: week),
                       base: Baseline(walkedM: g.walkedM, drivenM: g.drivenM, finds: g.chests + g.gems,
-                                     landmarks: g.landmarks, bronze: ZoneBook.shared.count(atLeast: .bronze)),
+                                     landmarks: g.landmarks, bronze: CollectionBook.shared.totalFound),
                       bonusPaid: false)
         save()
     }
@@ -72,7 +72,7 @@ final class QuestBook: ObservableObject {
             Quest(kind: .drive, target: 40_234, reward: 150),      // 25 mi
             Quest(kind: .caches, target: 3, reward: 200),
             Quest(kind: .landmark, target: 2, reward: 175),
-            Quest(kind: .zones, target: 2, reward: 250),
+            Quest(kind: .collections, target: 2, reward: 225),
             Quest(kind: .activeDays, target: 4, reward: 175),
             Quest(kind: .goalDays, target: 3, reward: 200)
         ]
@@ -102,7 +102,7 @@ final class QuestBook: ObservableObject {
         case .drive: return max(0, g.drivenM - b.drivenM)
         case .caches: return Double(max(0, g.chests + g.gems - b.finds))
         case .landmark: return Double(max(0, g.landmarks - b.landmarks))
-        case .zones: return Double(max(0, ZoneBook.shared.count(atLeast: .bronze) - b.bronze))
+        case .collections: return Double(max(0, CollectionBook.shared.totalFound - b.bronze))
         case .activeDays: return Double(days.filter { (g.dayKm2[$0] ?? 0) > 0 }.count)
         case .goalDays: return Double(days.filter { (g.dayKm2[$0] ?? 0) >= DailyGoal.currentKm2 }.count)
         }
@@ -144,7 +144,7 @@ final class QuestBook: ObservableObject {
         case .drive: return "Drive \(Units.longDistance(q.target))"
         case .caches: return "Find \(Int(q.target)) caches or gems"
         case .landmark: return "Visit \(Int(q.target)) landmarks"
-        case .zones: return "Earn Bronze in \(Int(q.target)) new zones"
+        case .collections: return "Find \(Int(q.target)) places for your collections"
         case .activeDays: return "Explore on \(Int(q.target)) different days"
         case .goalDays: return "Fill your goal ring \(Int(q.target)) times"
         }
@@ -157,7 +157,7 @@ final class QuestBook: ObservableObject {
         case .drive: return "car"
         case .caches: return "shippingbox"
         case .landmark: return "building.columns"
-        case .zones: return "medal"
+        case .collections: return "binoculars"
         case .activeDays: return "calendar"
         case .goalDays: return "target"
         }

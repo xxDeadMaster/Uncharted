@@ -28,6 +28,7 @@ struct UnchartedApp: App {
             if newPhase == .active {
                 AppExpiry.scheduleReminders()
                 Tracker.shared.start()
+                Tracker.shared.checkTripTimeout()
                 PlaceBook.shared.enqueueMissing()
                 Explorer.shared.applyFreezes()
                 QuestBook.shared.check(force: true)

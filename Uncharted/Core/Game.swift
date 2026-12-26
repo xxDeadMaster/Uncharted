@@ -239,10 +239,6 @@ struct Badge: Identifiable {
             (Double(g.state.chests), 5) },
         Badge(id: "gem", title: "Gem finder", detail: "Find a rare gem", symbol: "diamond.fill", hue: 0.75) { g, _ in
             (Double(g.state.gems), 1) },
-        Badge(id: "zone1", title: "Conqueror", detail: "Conquer a zone (65% uncovered)", symbol: "flag.fill", hue: 0.75) { _, _ in
-            (Double(ZoneBook.shared.count(atLeast: .gold)), 1) },
-        Badge(id: "zone10", title: "Ten zones", detail: "Earn Bronze in 10 zones", symbol: "square.grid.3x3", hue: 0.75) { _, _ in
-            (Double(ZoneBook.shared.count(atLeast: .bronze)), 10) },
         Badge(id: "landmark5", title: "Sightseer", detail: "Visit 5 landmarks", symbol: "building.columns.fill", hue: 0.58) { g, _ in
             (Double(g.state.landmarks), 5) }
     ]
@@ -262,7 +258,7 @@ struct Treasure: Identifiable, Equatable {
         }
         var name: String {
             switch self {
-            case .chest: return "Cache"
+            case .chest: return "Mystery chest"
             case .gem: return "Rare gem"
             case .landmark: return "Landmark"
             case .bounty: return "Daily bounty"
@@ -312,7 +308,8 @@ final class TreasureHunter: ObservableObject {
                 let h = Self.hash(UInt64(x) << 32 | UInt64(y))
                 let roll = h % 1000
                 let kind: Treasure.Kind
-                if roll < 10 { kind = .gem } else if roll < 90 { kind = .chest } else { continue }
+                let lucky = Explorer.shared.luckyActive ? 2 : 1
+                if roll < 10 * lucky { kind = .gem } else if roll < 90 * lucky { kind = .chest } else { continue }
                 let fx = Double((h >> 16) & 0xFFFF) / 65535, fy = Double((h >> 32) & 0xFFFF) / 65535
                 let pt = MKMapPoint(x: (Double(x) + 0.15 + fx * 0.7) * size, y: (Double(y) + 0.15 + fy * 0.7) * size)
                 let id = "\(kind.rawValue)-\(x)-\(y)"

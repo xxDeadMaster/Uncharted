@@ -135,7 +135,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 1.7")
+                Text("Uncharted 1.8")
             }
             .listRowBackground(Theme.surface)
         }
@@ -169,7 +169,6 @@ struct SettingsScreen: View {
                 TripStore.shared.reset()
                 PlaceBook.shared.reset()
                 Explorer.shared.reset()
-                ZoneBook.shared.reset()
                 QuestBook.shared.reset()
                 CollectionBook.shared.reset()
             }

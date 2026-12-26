@@ -44,10 +44,7 @@ struct ProfileScreen: View {
                         NavigationLink { ExploredScreen() } label: {
                             linkRow("globe.americas", "Explored", Units.area(fog.totalKm2))
                         }
-                        Divider().overlay(Theme.hairline).padding(.leading, 62)
-                        NavigationLink { ZonesView() } label: {
-                            linkRow("square.dashed", "Zones", "\(ZoneBook.shared.count(atLeast: .gold)) conquered")
-                        }
+
                     }
                     .buttonStyle(.plain)
                     .panel()
@@ -141,7 +138,7 @@ struct ProfileScreen: View {
     }
 
     private var equippedList: some View {
-        let kinds: [ItemKind] = [.map, .marker, .trail, .effect, .frame, .icon]
+        let kinds: [ItemKind] = [.map, .marker, .trail, .effect, .companion, .frame, .icon]
         return VStack(spacing: 0) {
             ForEach(Array(kinds.enumerated()), id: \.element) { i, kind in
                 Button { locker = kind } label: {
@@ -203,6 +200,21 @@ struct LockerSheet: View {
                 }
                 if owned.isEmpty && kind == .title {
                     Text("Buy titles in the Shop to show them under your name.").font(.system(size: 13)).foregroundStyle(Theme.dim)
+                }
+                if kind == .companion {
+                    if owned.isEmpty {
+                        Text("Pets come from the Shop. One follows your marker around the map.").font(.system(size: 13)).foregroundStyle(Theme.dim)
+                    } else {
+                        Button { explorer.unequipCompanion(); dismiss() } label: {
+                            HStack {
+                                Text("No pet").font(.system(size: 15)).foregroundStyle(Theme.text)
+                                Spacer()
+                                if explorer.equipped(.companion) == nil { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                            }
+                            .padding(16).panel(18)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 if kind == .title {
                     ForEach(owned) { titleRow($0, owned: true) }

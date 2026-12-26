@@ -11,9 +11,12 @@ struct TripsScreen: View {
             ScrollView {
                 VStack(spacing: 14) {
                     ScreenHeader(caps: "\(store.trips.count) saved", title: "Trips")
+                    Text("Every outing is saved here on its own: your route, how far you went, how you travelled and how much new ground you uncovered. A trip ends once you've stayed put for 5 minutes. Tap one to see it on a map with your photos.")
+                        .font(.system(size: 13)).foregroundStyle(Theme.dim)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     replayCard
                     if let a = store.active {
-                        SectionLabel(text: "Now")
+                        SectionLabel(text: "Now", trailing: "Recording")
                         tripRow(a, live: true).panel()
                     }
                     if store.trips.isEmpty && store.active == nil {

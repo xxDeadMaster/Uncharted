@@ -39,7 +39,7 @@ enum SettingKey {
 
 /// Map designs. The first three are the free starters; the rest are sold in the Shop.
 enum FogStyle: String, CaseIterable, Identifiable {
-    case clouds, treasure, scanner, snow, ink, ocean, ember, aurora, neon, gilded, haunted, blossom
+    case clouds, treasure, scanner, snow, ink, ocean, ember, aurora, neon, gilded, haunted, blossom, desert, jungle, blueprint, starfield
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -55,11 +55,15 @@ enum FogStyle: String, CaseIterable, Identifiable {
         case .gilded: return "Gold leaf"
         case .haunted: return "Haunted"
         case .blossom: return "Blossom"
+        case .desert: return "Desert dunes"
+        case .jungle: return "Jungle canopy"
+        case .blueprint: return "Blueprint"
+        case .starfield: return "Starfield"
         }
     }
     static let starters: [FogStyle] = [.clouds, .treasure, .scanner]
     /// Light map tiles under pale fog, dark tiles under dark fog.
-    var lightMap: Bool { self == .treasure || self == .ink || self == .blossom }
+    var lightMap: Bool { self == .treasure || self == .ink || self == .blossom || self == .desert }
     /// Two colors for previews.
     var swatch: [Color] {
         switch self {
@@ -75,6 +79,10 @@ enum FogStyle: String, CaseIterable, Identifiable {
         case .gilded: return [Color(red: 0.98, green: 0.86, blue: 0.55), Color(red: 0.55, green: 0.38, blue: 0.12)]
         case .haunted: return [Color(red: 0.32, green: 0.14, blue: 0.42), Color(red: 0.06, green: 0.03, blue: 0.09)]
         case .blossom: return [Color(red: 1.0, green: 0.90, blue: 0.94), Color(red: 0.95, green: 0.62, blue: 0.74)]
+        case .desert: return [Color(red: 0.96, green: 0.84, blue: 0.62), Color(red: 0.78, green: 0.56, blue: 0.33)]
+        case .jungle: return [Color(red: 0.22, green: 0.52, blue: 0.30), Color(red: 0.04, green: 0.14, blue: 0.08)]
+        case .blueprint: return [Color(red: 0.16, green: 0.38, blue: 0.70), Color(red: 0.06, green: 0.20, blue: 0.45)]
+        case .starfield: return [Color(red: 0.16, green: 0.12, blue: 0.34), Color(red: 0.01, green: 0.02, blue: 0.07)]
         }
     }
 }
