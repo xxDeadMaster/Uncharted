@@ -160,7 +160,7 @@ struct ShopScreen: View {
         default:
             if prominent {
                 HStack(spacing: 5) { ShardMark(size: 11); Text(item.price.formatted()).font(.system(size: 15, weight: .semibold)) }
-                    .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.03))
+                    .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 14).frame(height: 38)
                     .background(Capsule().fill(Theme.gold))
             } else {
