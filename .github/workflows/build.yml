@@ -8,7 +8,7 @@ jobs:
   build:
     # Builds when started by hand, or when a commit message contains [build]
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - name: Get the code
