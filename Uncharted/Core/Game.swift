@@ -19,6 +19,7 @@ final class GameStore: ObservableObject {
         var nightOwl = false
         var earlyBird = false
         var trips = 0
+        var moonstones: Int?
     }
 
     @Published private(set) var state = State()
@@ -47,7 +48,7 @@ final class GameStore: ObservableObject {
 
     func record(_ r: RevealResult, at date: Date = Date(), imported: Bool = false) {
         guard !r.isEmpty else { return }
-        let gained = r.fine * 2 + r.road * 3 + r.sky * 10
+        let gained = Int((Double(r.fine * 2 + r.road * 3 + r.sky * 10) * SkillBook.shared.xpBoost).rounded())
         let before = level
         state.xp += gained
         state.dayKm2[Geo.dayNumber(date), default: 0] += r.newKm2
@@ -103,8 +104,9 @@ final class GameStore: ObservableObject {
         case .gem: state.gems += 1
         case .landmark: state.landmarks += 1
         case .bounty: Explorer.shared.claimBounty()
+        case .moonstone: state.moonstones = (state.moonstones ?? 0) + 1
         }
-        let got = Explorer.shared.award(t.kind.shards)
+        let got = Explorer.shared.award(t.kind.shards * (t.kind == .chest ? SkillBook.shared.chestShards : 1))
         celebrate(Celebration(title: "\(t.title) found!", detail: "+\(t.xp) XP · +\(got) Shards", symbol: t.kind.symbol))
         QuestBook.shared.check(force: true)
         checkBadges(force: true)
@@ -247,13 +249,14 @@ struct Badge: Identifiable {
 // MARK: - Treasures
 
 struct Treasure: Identifiable, Equatable {
-    enum Kind: String { case chest, gem, landmark, bounty
+    enum Kind: String { case chest, gem, landmark, bounty, moonstone
         var symbol: String {
             switch self {
             case .chest: return "shippingbox.fill"
             case .gem: return "diamond.fill"
             case .landmark: return "building.columns.fill"
             case .bounty: return "scope"
+            case .moonstone: return "moon.stars.fill"
             }
         }
         var name: String {
@@ -262,6 +265,7 @@ struct Treasure: Identifiable, Equatable {
             case .gem: return "Rare gem"
             case .landmark: return "Landmark"
             case .bounty: return "Daily bounty"
+            case .moonstone: return "Moonstone"
             }
         }
         var shards: Int {
@@ -270,6 +274,7 @@ struct Treasure: Identifiable, Equatable {
             case .gem: return 150
             case .landmark: return 75
             case .bounty: return 100
+            case .moonstone: return 120
             }
         }
     }
@@ -308,15 +313,18 @@ final class TreasureHunter: ObservableObject {
                 let h = Self.hash(UInt64(x) << 32 | UInt64(y))
                 let roll = h % 1000
                 let kind: Treasure.Kind
-                let lucky = Explorer.shared.luckyActive ? 2 : 1
-                if roll < 10 * lucky { kind = .gem } else if roll < 90 * lucky { kind = .chest } else { continue }
+                let lucky = Explorer.shared.luckyActive ? 2.0 : 1.0
+                let gemCut = UInt64(10 * lucky * SkillBook.shared.gemBoost)
+                let chestCut = gemCut + UInt64(80 * lucky * SkillBook.shared.chestBoost)
+                let moonCut = chestCut + (DayNight.shared.isNight ? 14 : 0)
+                if roll < gemCut { kind = .gem } else if roll < chestCut { kind = .chest } else if roll < moonCut { kind = .moonstone } else { continue }
                 let fx = Double((h >> 16) & 0xFFFF) / 65535, fy = Double((h >> 32) & 0xFFFF) / 65535
                 let pt = MKMapPoint(x: (Double(x) + 0.15 + fx * 0.7) * size, y: (Double(y) + 0.15 + fy * 0.7) * size)
                 let id = "\(kind.rawValue)-\(x)-\(y)"
                 guard !GameStore.shared.isCollected(id), !FogStore.shared.isUncovered(pt.coordinate) else { continue }
                 list.append(Treasure(id: id, kind: kind, coordinate: pt.coordinate,
-                                     title: kind == .gem ? "Rare gem" : "Mystery chest",
-                                     xp: kind == .gem ? 800 : 150))
+                                     title: kind.name,
+                                     xp: kind == .gem ? 800 : (kind == .moonstone ? 400 : 150)))
             }
         }
         if let b = Explorer.shared.bounty(near: c), !GameStore.shared.isCollected(b.id) { list.append(b) }

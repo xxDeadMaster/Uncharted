@@ -2,11 +2,13 @@ import SwiftUI
 import PhotosUI
 import MapKit
 
-/// The Found tab: places you've found (with photos) and the collections around you.
+/// The Found tab: everything you've collected. Quests, badges, explored area, and places with photos.
 struct FoundScreen: View {
     @ObservedObject private var book = CollectionBook.shared
     @ObservedObject private var tracker = Tracker.shared
     @State private var selected: Selection?
+    @ObservedObject private var game = GameStore.shared
+    @ObservedObject private var fog = FogStore.shared
 
     struct Selection: Identifiable {
         let setID: String
@@ -19,6 +21,17 @@ struct FoundScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenHeader(caps: "\(book.totalFound) place\(book.totalFound == 1 ? "" : "s") found", title: "Found")
+                    QuestsCard()
+                    HStack(spacing: 10) {
+                        NavigationLink { BadgesScreen() } label: {
+                            progressTile("seal", "Badges", "\(game.state.badges.count) of \(Badge.all.count)")
+                        }
+                        NavigationLink { ExploredScreen() } label: {
+                            progressTile("globe.americas", "Explored", Units.area(fog.totalKm2))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    SectionLabel(text: "Places")
                     if book.sets.isEmpty {
                         EmptyState(symbol: "binoculars", title: book.searching ? "Looking around…" : "No collections yet",
                                    detail: tracker.hasAny ? "Uncharted gathers nearby parks, museums, coffee stops and more into sets to find. It needs an internet connection."
@@ -69,6 +82,21 @@ struct FoundScreen: View {
                     .presentationCornerRadius(30)
             }
         }
+    }
+
+    private func progressTile(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(spacing: 10) {
+            Emblem(symbol: symbol, size: 34)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(Theme.title(15)).foregroundStyle(Theme.text)
+                Text(detail).font(.system(size: 12)).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .panel(16)
+        .contentShape(Rectangle())
     }
 
     private func foundCard(_ s: CollectionBook.PlaceSet, _ p: CollectionBook.Place) -> some View {

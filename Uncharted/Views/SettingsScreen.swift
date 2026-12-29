@@ -14,6 +14,7 @@ struct SettingsScreen: View {
     @AppStorage(SettingKey.weeklyRecap) private var weeklyRecap = true
     @AppStorage(SettingKey.liveActivity) private var liveActivity = true
     @AppStorage(SettingKey.weatherEvents) private var weatherEvents = true
+    @AppStorage(SettingKey.nightMap) private var nightMap = true
     @ObservedObject private var explorer = Explorer.shared
     @State private var importing = false
     @State private var importProgress: Double?
@@ -58,6 +59,8 @@ struct SettingsScreen: View {
                 Toggle(isOn: $liveActivity) { label("Live trip on Lock Screen", "Distance and new ground in the Dynamic Island while you explore") }
                     .onChange(of: liveActivity) { _, on in if on { LiveTrip.shared.sync(force: true) } else { LiveTrip.shared.end() } }
                 Toggle(isOn: $weatherEvents) { label("Weather events", "2× Shards when it rains, snows or gets foggy where you are") }
+                Toggle(isOn: $nightMap) { label("Night map", "After sunset the map turns to night and moonstones come out") }
+                    .onChange(of: nightMap) { _, _ in DayNight.shared.update() }
             } header: {
                 Text("Goals & updates")
             } footer: {
@@ -135,7 +138,7 @@ struct SettingsScreen: View {
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Uncharted 2.1")
+                Text("Uncharted 2.2")
             }
             .listRowBackground(Theme.surface.opacity(0.7))
         }
@@ -169,6 +172,7 @@ struct SettingsScreen: View {
                 TripStore.shared.reset()
                 PlaceBook.shared.reset()
                 Explorer.shared.reset()
+                SkillBook.shared.wipe()
                 QuestBook.shared.reset()
                 CollectionBook.shared.reset()
             }
@@ -178,27 +182,8 @@ struct SettingsScreen: View {
     /// How long until the free sideload stops working, with reminders.
     @ViewBuilder private var sideloadSection: some View {
         Section {
-            if let days = AppExpiry.daysLeft {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Caps(text: AppExpiry.expired ? "Ended" : "Reinstall in", color: AppExpiry.endingSoon ? Theme.accent : Theme.dim)
-                            Figure(value: "\(days)", unit: days == 1 ? "day" : "days", size: 42)
-                        }
-                        Spacer()
-                        ZStack {
-                            Ring(value: AppExpiry.fractionLeft, lineWidth: 2)
-                            Image(systemName: "hourglass").font(Theme.title(18)).foregroundStyle(Theme.accent)
-                        }
-                        .frame(width: 58, height: 58)
-                    }
-                    Text("Works until \(AppExpiry.untilText ?? "")")
-                        .font(.system(size: 13)).foregroundStyle(Theme.text)
-                    Text("Free sideloads last 7 days. Plug in and reinstall with Sideloadly before then — your map, trips and badges are kept.")
-                        .font(.system(size: 12)).foregroundStyle(Theme.dim)
-                }
-                .padding(.vertical, 8)
-                .accessibilityElement(children: .combine)
+            if AppExpiry.daysLeft != nil {
+                label("Countdown on your Profile", "Free sideloads last 7 days. Reinstall with Sideloadly before then; your map, trips and badges are kept.")
                 Toggle(isOn: $expiryReminder) {
                     label("Remind me", "A notification a day before, and again 2 hours before")
                 }

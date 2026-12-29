@@ -10,6 +10,9 @@ struct MapScreen: View {
     @ObservedObject private var explorer = Explorer.shared
     @ObservedObject private var trips = TripStore.shared
     @ObservedObject private var weather = WeatherWatch.shared
+    @ObservedObject private var sky = DayNight.shared
+    @State private var showAround = false
+    @State private var showAR = false
     // Time machine
     @State private var timeMachine = false
     @State private var tmDay = 0.0
@@ -37,7 +40,8 @@ struct MapScreen: View {
                        trail: trailStyle,
                        trailPoints: trailPoints,
                        course: tracker.location?.course ?? -1,
-                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard)
+                       mapType: MapType(rawValue: mapTypeRaw) ?? .standard,
+                       night: sky.isNight && !timeMachine)
                 .ignoresSafeArea()
 
             if style == .snow || weather.condition == .snow {
@@ -52,9 +56,9 @@ struct MapScreen: View {
 
             // Soft dark fades so text stays readable over any map.
             VStack(spacing: 0) {
-                LinearGradient(colors: [Theme.ground.opacity(0.85), .clear], startPoint: .top, endPoint: .bottom).frame(height: 220)
+                LinearGradient(colors: [fade.opacity(0.85), .clear], startPoint: .top, endPoint: .bottom).frame(height: 220)
                 Spacer()
-                LinearGradient(colors: [.clear, Theme.ground.opacity(0.8)], startPoint: .top, endPoint: .bottom).frame(height: 260)
+                LinearGradient(colors: [.clear, fade.opacity(0.8)], startPoint: .top, endPoint: .bottom).frame(height: 260)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
@@ -95,6 +99,16 @@ struct MapScreen: View {
                 if banner?.id == c.id { withAnimation(.easeInOut) { banner = nil } }
             }
         }
+        .sheet(isPresented: $showAround) {
+            AroundYouSheet()
+                .presentationDetents([.medium, .large])
+                .presentationBackground { AmbientBackground() }
+                .presentationCornerRadius(30)
+        }
+        .fullScreenCover(isPresented: $showAR) { ARFogView() }
+        .onChange(of: tracker.location?.coordinate.latitude) { _, _ in
+            if let c = tracker.location?.coordinate { sky.update(at: c) }
+        }
         .confirmationDialog("Your maps", isPresented: $showStyles, titleVisibility: .visible) {
             ForEach(explorer.ownedMaps) { s in
                 Button(s == style ? "\(s.label) ✓" : s.label) {
@@ -112,62 +126,65 @@ struct MapScreen: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Caps(text: place, color: Theme.dim)
+                Caps(text: place, color: dimInk)
                 if let p = percent {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(Units.percent(p).replacingOccurrences(of: "%", with: ""))
                             .font(Theme.number(46)).tracking(-1.5)
                             .contentTransition(.numericText())
-                        Text("%").font(Theme.title(22)).foregroundStyle(Theme.dim)
+                        Text("%").font(Theme.title(22)).foregroundStyle(dimInk)
                     }
                 } else {
                     Figure(value: Units.area(fog.totalKm2).components(separatedBy: " ").first ?? "0",
                            unit: Units.area(fog.totalKm2).components(separatedBy: " ").last, size: 46)
                 }
                 Text(regionLine.isEmpty ? "Level \(game.level) · \(game.title(for: game.level))" : regionLine)
-                    .font(.system(size: 12)).foregroundStyle(Theme.dim)
-                if let t = closestTreasure {
-                    HStack(spacing: 6) {
-                        Image(systemName: t.kind.symbol).font(.system(size: 11, weight: .light))
-                        Text("\(t.kind == .landmark ? t.title : t.kind.name) · \(hunter.distanceText(t, from: tracker.location?.coordinate))")
-                            .font(.system(size: 12)).lineLimit(1)
-                    }
-                    .foregroundStyle(Theme.gold)
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .glassCard(14)
-                    .padding(.top, 8)
-                }
-                if let w = weather.condition, weather.bonusActive {
-                    HStack(spacing: 6) {
-                        Image(systemName: w.symbol).font(.system(size: 11, weight: .light)).foregroundStyle(w.tint)
-                        Text("\(w.name) event · 2× Shards").font(.system(size: 12)).foregroundStyle(Theme.text)
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .glassCard(14, tint: w.tint.opacity(0.18))
-                    .padding(.top, 4)
-                    .accessibilityElement(children: .combine)
-                }
-                if let e = SeasonEvent.current {
-                    HStack(spacing: 6) {
-                        Image(systemName: e.symbol).font(.system(size: 11, weight: .light)).foregroundStyle(Theme.teal)
-                        Text("\(e.name) event · until \(e.endText)").font(.system(size: 12)).foregroundStyle(Theme.text)
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .glassCard(14)
-                    .padding(.top, 4)
-                    .accessibilityElement(children: .combine)
-                }
+                    .font(.system(size: 12)).foregroundStyle(dimInk)
+                aroundChip
             }
-            .foregroundStyle(Theme.text)
-            .accessibilityElement(children: .combine)
+            .foregroundStyle(ink)
             Spacer()
             GlassGroup(spacing: 10) {
                 VStack(spacing: 10) {
                     roundButton("location", label: "Center on me") { recenter += 1 }
                     mapTypeMenu
-                    roundButton("clock.arrow.circlepath", label: "Time machine") { openTimeMachine() }
+                    roundButton("camera.viewfinder", label: "AR fog view") { showAR = true }
                 }
             }
+        }
+    }
+
+    // MARK: The one chip
+
+    /// The most important thing around you (treasure first, then events), and how many more there are.
+    @ViewBuilder private var aroundChip: some View {
+        let events = MapChip.events
+        let t = closestTreasure
+        let extra = events.count + (t == nil ? 0 : 1) - 1
+        if t != nil || !events.isEmpty {
+            Button { showAround = true } label: {
+                HStack(spacing: 6) {
+                    if let t {
+                        Image(uiImage: TreasureIcon.image(for: t.kind)).resizable().frame(width: 18, height: 18)
+                        Text("\(t.kind == .landmark ? t.title : t.kind.name) · \(hunter.distanceText(t, from: tracker.location?.coordinate))")
+                    } else if let e = events.first {
+                        Image(systemName: e.symbol).font(.system(size: 11, weight: .light)).foregroundStyle(e.tint)
+                        Text(e.title)
+                    }
+                    if extra > 0 {
+                        Text("+\(extra)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accent)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Capsule().fill(Theme.accent.opacity(0.14)))
+                    }
+                }
+                .font(.system(size: 12)).lineLimit(1)
+                .foregroundStyle(ink)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .glassCard(14, interactive: true, tint: nightGlass)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+            .accessibilityLabel("Around you. \(extra > 0 ? "\(extra) more" : "")")
         }
     }
 
@@ -252,6 +269,7 @@ struct MapScreen: View {
                 }
             }
             Divider()
+            Button { openTimeMachine() } label: { Label("Time machine", systemImage: "clock.arrow.circlepath") }
             if let e = SeasonEvent.current {
                 Label("\(e.name) event until \(e.endText)", systemImage: e.symbol)
             } else {
@@ -260,10 +278,10 @@ struct MapScreen: View {
         } label: {
             Image(systemName: (MapType(rawValue: mapTypeRaw) ?? .standard).symbol)
                 .font(.system(size: 17, weight: .light))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(ink)
                 .frame(width: 46, height: 46)
                 .contentShape(Circle())
-                .glassCard(23, interactive: true)
+                .glassCard(23, interactive: true, tint: nightGlass)
         }
         .accessibilityLabel("Map type")
     }
@@ -272,14 +290,20 @@ struct MapScreen: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .light))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(ink)
                 .frame(width: 46, height: 46)
                 .contentShape(Circle())
-                .glassCard(23, interactive: true)
+                .glassCard(23, interactive: true, tint: nightGlass)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
+
+    // Night: light ink on dark glass.
+    private var ink: Color { sky.isNight && !timeMachine ? Color(red: 0.95, green: 0.91, blue: 0.84) : Theme.text }
+    private var dimInk: Color { sky.isNight && !timeMachine ? Color(red: 0.80, green: 0.76, blue: 0.68) : Theme.dim }
+    private var nightGlass: Color? { sky.isNight && !timeMachine ? Color(red: 0.10, green: 0.13, blue: 0.24).opacity(0.85) : nil }
+    private var fade: Color { sky.isNight && !timeMachine ? Color(red: 0.07, green: 0.09, blue: 0.18) : Theme.ground }
 
     static var nativeTabs: Bool {
         if #available(iOS 26.0, *) { return true }

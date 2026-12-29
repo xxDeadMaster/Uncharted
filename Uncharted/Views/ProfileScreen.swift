@@ -11,6 +11,9 @@ struct ProfileScreen: View {
     @State private var nameDraft = ""
     @State private var locker: ItemKind?
     @State private var sharing = false
+    @State private var poster = false
+    @State private var shareChoice = false
+    @ObservedObject private var skills = SkillBook.shared
 
     var body: some View {
         NavigationStack {
@@ -31,23 +34,18 @@ struct ProfileScreen: View {
                     .padding(.top, 8)
                     identity
                     statsRow
-                    QuestsCard()
-                    SectionLabel(text: "Equipped", trailing: "Tap to change")
-                    equippedList
-                    GoldButton(title: "Share my map", symbol: "square.and.arrow.up") { sharing = true }
-                    SectionLabel(text: "Progress")
-                    VStack(spacing: 0) {
-                        NavigationLink { BadgesScreen() } label: {
-                            linkRow("seal", "Badges", "\(game.state.badges.count) of \(Badge.all.count)")
-                        }
-                        Divider().overlay(Theme.hairline).padding(.leading, 62)
-                        NavigationLink { ExploredScreen() } label: {
-                            linkRow("globe.americas", "Explored", Units.area(fog.totalKm2))
-                        }
-
+                    NavigationLink { SkillsScreen() } label: {
+                        linkRow("point.3.connected.trianglepath.dotted", "Explorer skills",
+                                skills.points > 0 ? "\(skills.points) point\(skills.points == 1 ? "" : "s") to spend" : "\(skills.state.learned.count) of \(Skill.allCases.count) learned",
+                                highlight: skills.points > 0)
                     }
                     .buttonStyle(.plain)
                     .panel()
+                    SectionLabel(text: "Equipped", trailing: "Tap to change")
+                    equippedList
+                    GoldButton(title: "Share", symbol: "square.and.arrow.up") { shareChoice = true }
+                    SideloadNote()
+                        .padding(.top, 8)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 110)
@@ -62,6 +60,14 @@ struct ProfileScreen: View {
                     .presentationCornerRadius(30)
             }
             .fullScreenCover(isPresented: $sharing) { ShareCardSheet() }
+            .fullScreenCover(isPresented: $poster) { PosterSheet() }
+            .confirmationDialog("Share your map", isPresented: $shareChoice, titleVisibility: .visible) {
+                Button("Quick card") { sharing = true }
+                Button("Map poster") { poster = true }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("A quick card for messages, or a full antique map poster for your wall.")
+            }
             .alert("Your name", isPresented: $editingName) {
                 TextField("Explorer", text: $nameDraft)
                 Button("Save") { explorer.setName(nameDraft) }
@@ -168,12 +174,12 @@ struct ProfileScreen: View {
         return item.starter ? "\(item.name) · starter" : item.name
     }
 
-    private func linkRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
+    private func linkRow(_ symbol: String, _ title: String, _ detail: String, highlight: Bool = false) -> some View {
         HStack(spacing: 14) {
             Emblem(symbol: symbol, size: 34)
             Text(title).font(.system(size: 15)).foregroundStyle(Theme.text)
             Spacer()
-            Text(detail).font(.system(size: 14)).foregroundStyle(Theme.dim)
+            Text(detail).font(.system(size: 14)).foregroundStyle(highlight ? Theme.accentDeep : Theme.dim)
             Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Theme.dim.opacity(0.6))
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
@@ -268,5 +274,27 @@ struct LockerSheet: View {
             .panel(18)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// A small reminder at the bottom of Profile: how long until the free sideload needs reinstalling.
+struct SideloadNote: View {
+    var body: some View {
+        if let days = AppExpiry.daysLeft {
+            HStack(spacing: 10) {
+                Image(systemName: "hourglass").font(.system(size: 13, weight: .light))
+                    .foregroundStyle(AppExpiry.endingSoon ? Theme.accent : Theme.dim)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(AppExpiry.expired ? "Sideload has ended" : "Reinstall in \(days) day\(days == 1 ? "" : "s")")
+                        .font(.system(size: 13, weight: .medium)).foregroundStyle(AppExpiry.endingSoon ? Theme.accentDeep : Theme.text)
+                    Text("Works until \(AppExpiry.untilText ?? "") · your map is kept")
+                        .font(.system(size: 11)).foregroundStyle(Theme.dim)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .panel(14)
+            .accessibilityElement(children: .combine)
+        }
     }
 }

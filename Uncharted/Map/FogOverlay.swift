@@ -12,6 +12,7 @@ final class FogRenderer: MKOverlayRenderer {
     let style: FogStyle
     /// Replay: only show what was uncovered up to this day.
     private var _cutoff: Int?
+    private var _night = false
     /// Keep this spot fogged (privacy for replays).
     let hiddenHome: CLLocationCoordinate2D?
     private let lock = NSLock()
@@ -19,6 +20,12 @@ final class FogRenderer: MKOverlayRenderer {
     var cutoffDay: Int? {
         get { lock.lock(); defer { lock.unlock() }; return _cutoff }
         set { lock.lock(); _cutoff = newValue; lock.unlock() }
+    }
+
+    /// After sunset the fog turns to a starry night sky.
+    var night: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _night }
+        set { lock.lock(); _night = newValue; lock.unlock() }
     }
 
     init(overlay: MKOverlay, style: FogStyle, hiddenHome: CLLocationCoordinate2D? = nil) {
@@ -95,6 +102,13 @@ final class FogRenderer: MKOverlayRenderer {
                 ctx.restoreGState()
             }
         }
+    }
+
+    /// Uncovered cells in an area, merged so none is smaller than ~3 output pixels. Used by the poster.
+    static func uncoveredCells(in area: MKMapRect, mapPointsPerPixel pt: Double) -> [MKMapRect] {
+        let r = FogRenderer(overlay: FogOverlay(), style: .clouds)
+        let displayZ = max(0, min(Geo.fineZ, Int(floor(28 - log2(3 * pt)))))
+        return r.collectShapes(FogStore.shared.snapshot, in: area, displayZ: displayZ, cutoff: nil).map(\.rect)
     }
 
     private func circle(_ r: MKMapRect, _ k: Double, jitter: Bool) -> CGRect {
@@ -189,6 +203,13 @@ final class FogRenderer: MKOverlayRenderer {
             while y <= r.maxY { ctx.move(to: CGPoint(x: r.minX, y: y)); ctx.addLine(to: CGPoint(x: r.maxX, y: y)); y += step }
             ctx.strokePath()
         }
+        if night {
+            // Navy wash, then stars. Dark designs need less.
+            let light = style.lightMap || style == .clouds
+            ctx.setFillColor(CGColor(red: 0.07, green: 0.09, blue: 0.18, alpha: light ? 0.62 : 0.35))
+            ctx.fill(r)
+            if style != .starfield { tile(ctx, FogTextures.nightStars, r, tilePoints: 260 * pt) }
+        }
     }
 
     private func tile(_ ctx: CGContext, _ image: CGImage?, _ r: CGRect, tilePoints: Double) {
@@ -204,6 +225,27 @@ final class FogRenderer: MKOverlayRenderer {
 
 /// Seamless textures for the fog, made once from random noise.
 enum FogTextures {
+    /// Small warm stars for the night sky over any design.
+    static let nightStars: CGImage? = {
+        let side = 256
+        let r = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+        let img = r.image { c in
+            var seed: UInt64 = 0x5EED
+            func rnd() -> Double {
+                seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                return Double(seed >> 33) / Double(1 << 31)
+            }
+            for _ in 0..<46 {
+                let x = rnd() * Double(side), y = rnd() * Double(side)
+                let s = 0.6 + rnd() * 1.4
+                let a = 0.35 + rnd() * 0.6
+                c.cgContext.setFillColor(UIColor(red: 1, green: 0.95, blue: 0.82, alpha: a).cgColor)
+                c.cgContext.fillEllipse(in: CGRect(x: x, y: y, width: s, height: s))
+            }
+        }
+        return img.cgImage
+    }()
+
     /// Smoke: charcoal wisps.
     /// Smoke: sepia smoke, like a charcoal smudge on old paper.
     static let clouds: CGImage? = make(frequency: 6, colors: (CIColor(red: 0.72, green: 0.64, blue: 0.53, alpha: 0.75),

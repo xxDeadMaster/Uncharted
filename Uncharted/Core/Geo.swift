@@ -26,7 +26,7 @@ enum TravelMode: String, Codable, CaseIterable {
     /// How far around you the fog clears, in meters.
     var revealRadius: Double {
         switch self {
-        case .stationary, .walking: return 30
+        case .stationary, .walking: return 30 * SkillBook.shared.revealBoost
         case .driving: return 120
         case .flying: return 8000
         }

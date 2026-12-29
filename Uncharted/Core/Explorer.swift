@@ -47,6 +47,40 @@ final class Explorer: ObservableObject {
             state = s
         }
         if let d = try? Data(contentsOf: avatarURL) { avatar = UIImage(data: d) }
+        retireSnow()
+    }
+
+    /// 2.2: the Snowfall design left the Shop (it comes free every December). Owners get their Shards back.
+    private func retireSnow() {
+        guard state.owned.contains("map.snow") else { return }
+        state.owned.removeAll { $0 == "map.snow" }
+        state.shards += 4500
+        if state.starterMap == "map.snow" { state.starterMap = "map.clouds" }
+        if UserDefaults.standard.string(forKey: SettingKey.fogStyle) == FogStyle.snow.rawValue {
+            let fallback = Catalog.item(state.starterMap).map { $0.value } ?? FogStyle.clouds.rawValue
+            UserDefaults.standard.set(fallback, forKey: SettingKey.fogStyle)
+        }
+        save()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            GameStore.shared.celebrate(GameStore.Celebration(title: "Snowfall refunded",
+                                                             detail: "+4,500 Shards · snow still falls free every December",
+                                                             symbol: "snowflake"))
+        }
+    }
+
+    /// Pays for things outside the Shop, like resetting skills.
+    func spend(_ n: Int) -> Bool {
+        guard state.shards >= n else { return false }
+        state.shards -= n
+        save()
+        return true
+    }
+
+    /// A free streak freeze (Early riser skill).
+    func giveFreeze() {
+        state.freezes += 1
+        save()
+        GameStore.shared.celebrate(GameStore.Celebration(title: "Early riser", detail: "A free streak freeze for this month", symbol: "snowflake"))
     }
 
     // MARK: Starter picks
@@ -183,7 +217,8 @@ final class Explorer: ObservableObject {
     /// Roughly: 1 mile on foot ≈ 35 Shards, 10 miles by car ≈ 50, a flight ≈ 15–40.
     func earn(from r: RevealResult, cap: Int? = nil) {
         guard r.fine + r.road + r.sky > 0 else { return }
-        var total = (state.carry ?? 0) + Double(r.fine) * 0.35 + Double(r.road) * 0.15 + Double(r.sky) * 0.5
+        let fresh = (Double(r.fine) * 0.35 + Double(r.road) * 0.15 + Double(r.sky) * 0.5) * SkillBook.shared.shardBoost
+        var total = (state.carry ?? 0) + fresh
         if let cap { total = min(total, Double(cap)) }
         let whole = Int(total)
         state.carry = total - Double(whole)
@@ -227,18 +262,22 @@ final class Explorer: ObservableObject {
 
     /// Spends freezes on missed days right before today, so a streak isn't lost.
     func applyFreezes() {
-        guard state.freezes > 0 else { return }
+        SkillBook.shared.grantMonthlyFreeze()
+        let iron = SkillBook.shared.ironAvailable ? 1 : 0
+        guard state.freezes + iron > 0 else { return }
         let active = Set(GameStore.shared.state.dayKm2.filter { $0.value > 0 }.keys).union(frozenDays)
         let yesterday = Geo.dayNumber() - 1
         var missing: [Int] = []
         var d = yesterday
-        while !active.contains(d) && missing.count < state.freezes && d > yesterday - 7 {
+        while !active.contains(d) && missing.count < state.freezes + iron && d > yesterday - 7 {
             missing.append(d)
             d -= 1
         }
         // Only worth it if there's a streak on the far side of the gap.
         guard !missing.isEmpty, active.contains(d) else { return }
-        state.freezes -= missing.count
+        let paidByIron = min(iron, missing.count)
+        if paidByIron > 0 { SkillBook.shared.useIron() }
+        state.freezes -= missing.count - paidByIron
         state.frozenDays += missing
         GameStore.shared.celebrate(GameStore.Celebration(title: "Streak saved",
                                                          detail: "\(missing.count) streak freeze\(missing.count == 1 ? "" : "s") used",

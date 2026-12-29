@@ -6,6 +6,8 @@ final class ExplorerMarkerView: MKAnnotationView {
     private let icon = CALayer()
     private let effects = CALayer()
     private let pet = CALayer()
+    private let lantern = CAGradientLayer()
+    private var isNight = false
     private var rotates = false
     private var baseAngle = 0.0
     private var heading = 0.0
@@ -18,6 +20,17 @@ final class ExplorerMarkerView: MKAnnotationView {
         canShowCallout = false
         displayPriority = .required
         zPriority = .max
+        // Night: a warm pool of lantern light around you.
+        lantern.type = .radial
+        lantern.colors = [UIColor(red: 1, green: 0.84, blue: 0.54, alpha: 0.55).cgColor,
+                          UIColor(red: 0.94, green: 0.65, blue: 0.29, alpha: 0.18).cgColor,
+                          UIColor(red: 0.94, green: 0.65, blue: 0.29, alpha: 0).cgColor]
+        lantern.locations = [0, 0.45, 1]
+        lantern.startPoint = CGPoint(x: 0.5, y: 0.5)
+        lantern.endPoint = CGPoint(x: 1, y: 1)
+        lantern.frame = bounds.insetBy(dx: -82, dy: -82)
+        lantern.isHidden = true
+        layer.addSublayer(lantern)
         effects.frame = bounds
         layer.addSublayer(effects)
         pet.frame = CGRect(x: 0, y: 0, width: 28, height: 28)
@@ -31,6 +44,22 @@ final class ExplorerMarkerView: MKAnnotationView {
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
+
+    func setNight(_ night: Bool) {
+        guard night != isNight else { return }
+        isNight = night
+        lantern.isHidden = !night
+        lantern.removeAllAnimations()
+        guard night, !UIAccessibility.isReduceMotionEnabled else { return }
+        let flicker = CABasicAnimation(keyPath: "opacity")
+        flicker.fromValue = 0.85
+        flicker.toValue = 1
+        flicker.duration = 1.7
+        flicker.autoreverses = true
+        flicker.repeatCount = .infinity
+        flicker.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        lantern.add(flicker, forKey: "flicker")
+    }
 
     func configure(marker: ShopItem?, effect: String, companion: ShopItem? = nil) {
         let m = marker ?? Catalog.markers[0]

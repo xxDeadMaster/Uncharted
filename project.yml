@@ -16,8 +16,8 @@ targets:
       path: Uncharted/Info.plist
       properties:
         CFBundleDisplayName: Uncharted
-        CFBundleShortVersionString: "2.1"
-        CFBundleVersion: "13"
+        CFBundleShortVersionString: "2.2"
+        CFBundleVersion: "14"
         NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -29,6 +29,8 @@ targets:
         NSLocationWhenInUseUsageDescription: Uncharted uses your location to clear the fog where you go.
         NSLocationAlwaysAndWhenInUseUsageDescription: Choose Always so Uncharted keeps clearing the fog while the app is closed, on walks, drives and flights.
         NSPhotoLibraryUsageDescription: Uncharted shows the photos you took on each trip in your journal.
+        NSPhotoLibraryAddUsageDescription: Uncharted saves your map posters and AR photos to Photos.
+        NSCameraUsageDescription: The AR fog view uses the camera to show fog over the places you haven't explored yet.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.uncharted.app
@@ -59,8 +61,8 @@ targets:
       path: UnchartedWidgets/Info.plist
       properties:
         CFBundleDisplayName: Uncharted
-        CFBundleShortVersionString: "2.1"
-        CFBundleVersion: "13"
+        CFBundleShortVersionString: "2.2"
+        CFBundleVersion: "14"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

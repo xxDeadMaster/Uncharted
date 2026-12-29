@@ -96,7 +96,6 @@ enum Catalog {
         ShopItem(id: "map.clouds", kind: .map, name: "Smoke", detail: "Sepia smoke that drifts apart.", price: 0, level: 1, symbol: "cloud.fill", starter: true),
         ShopItem(id: "map.treasure", kind: .map, name: "Parchment", detail: "An old map that burns away.", price: 0, level: 1, symbol: "scroll.fill", starter: true),
         ShopItem(id: "map.scanner", kind: .map, name: "Grid", detail: "A surveyor's ink grid on shaded paper.", price: 0, level: 1, symbol: "square.grid.3x3", starter: true),
-        ShopItem(id: "map.snow", kind: .map, name: "Snowfall", detail: "A fresh blanket of snow you walk through.", price: 4500, level: 3, symbol: "snowflake"),
         ShopItem(id: "map.ink", kind: .map, name: "Ink wash", detail: "Brushed grey ink on rice paper.", price: 5400, level: 4, symbol: "paintbrush.fill"),
         ShopItem(id: "map.ocean", kind: .map, name: "Deep ocean", detail: "The world surfaces from deep blue.", price: 6000, level: 5, symbol: "water.waves"),
         ShopItem(id: "map.ember", kind: .map, name: "Volcanic", detail: "Black rock with glowing edges.", price: 6600, level: 6, symbol: "flame"),

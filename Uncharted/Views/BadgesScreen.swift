@@ -2,8 +2,6 @@ import SwiftUI
 
 struct BadgesScreen: View {
     @ObservedObject private var game = GameStore.shared
-    @ObservedObject private var hunter = TreasureHunter.shared
-    @ObservedObject private var tracker = Tracker.shared
     @State private var summary = PlaceBook.Summary()
     @State private var selected: Badge?
 
@@ -12,30 +10,15 @@ struct BadgesScreen: View {
             VStack(spacing: 14) {
                 ScreenHeader(caps: "\(game.state.badges.count) of \(Badge.all.count) earned", title: "Badges")
 
-                SectionLabel(text: "Nearby")
-                if nearby.isEmpty {
-                    EmptyState(symbol: "sparkle.magnifyingglass",
-                               title: tracker.hasAny ? "Nothing close by" : "Location is off",
-                               detail: tracker.hasAny ? "Caches and gems hide in the fog. Head somewhere new to find them."
-                                                      : "Allow location to see treasures near you.")
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(nearby.enumerated()), id: \.element.id) { i, t in
-                            treasureRow(t)
-                            if i < nearby.count - 1 { Divider().overlay(Theme.hairline).padding(.leading, 74) }
-                        }
-                    }
-                    .panel()
-                }
-
                 SectionLabel(text: "Collection")
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(Badge.all) { b in badgeTile(b) }
                 }
-                HStack(spacing: 10) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                     StatTile(title: "Caches", value: "\(game.state.chests)")
                     StatTile(title: "Gems", value: "\(game.state.gems)")
                     StatTile(title: "Sights", value: "\(game.state.landmarks)")
+                    StatTile(title: "Moonstones", value: "\(game.state.moonstones ?? 0)")
                 }
             }
             .padding(.horizontal, 20)
@@ -51,31 +34,6 @@ struct BadgesScreen: View {
                 .presentationBackground { AmbientBackground() }
                 .presentationCornerRadius(28)
         }
-    }
-
-    private var nearby: [Treasure] {
-        guard let c = tracker.location?.coordinate else { return [] }
-        return hunter.nearby
-            .filter { $0.coordinate.distance(to: c) < 3300 }
-            .sorted { $0.coordinate.distance(to: c) < $1.coordinate.distance(to: c) }
-            .prefix(6).map { $0 }
-    }
-
-    private func kindName(_ k: Treasure.Kind) -> String { k.name }
-
-    private func treasureRow(_ t: Treasure) -> some View {
-        HStack(spacing: 14) {
-            Emblem(symbol: t.kind.symbol, size: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(t.kind == .landmark ? t.title : kindName(t.kind)).font(.system(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
-                Text("\(hunter.distanceText(t, from: tracker.location?.coordinate)) · \(t.kind == .landmark ? "visit to collect" : (t.kind == .bounty ? "today only · +100 Shards" : "hidden in the fog"))")
-                    .font(.system(size: 12)).foregroundStyle(Theme.dim)
-            }
-            Spacer()
-            Text("+\(t.xp)").font(.system(size: 14, weight: .light)).monospacedDigit().foregroundStyle(Theme.accent)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
     }
 
     private func badgeTile(_ b: Badge) -> some View {

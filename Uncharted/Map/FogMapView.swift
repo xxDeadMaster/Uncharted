@@ -27,6 +27,7 @@ struct FogMapView: UIViewRepresentable {
     var trailPoints: [CLLocationCoordinate2D] = []
     var course: Double = -1
     var mapType: MapType = .standard
+    var night = false
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -40,7 +41,8 @@ struct FogMapView: UIViewRepresentable {
         map.showsUserLocation = showsUser
         map.isPitchEnabled = false
         map.tintColor = TreasureIcon.accent
-        map.overrideUserInterfaceStyle = style.lightMap ? .light : .dark
+        map.overrideUserInterfaceStyle = (style.lightMap && !night) ? .light : .dark
+        context.coordinator.night = night
         context.coordinator.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         if let region = initialRegion {
             map.setRegion(region, animated: false)
@@ -53,8 +55,9 @@ struct FogMapView: UIViewRepresentable {
 
     func updateUIView(_ map: MKMapView, context: Context) {
         let c = context.coordinator
-        if c.style != style {
-            map.overrideUserInterfaceStyle = style.lightMap ? .light : .dark
+        if c.style != style || c.night != night {
+            c.night = night
+            map.overrideUserInterfaceStyle = (style.lightMap && !night) ? .light : .dark
             c.install(on: map, style: style, cutoff: cutoffDay, home: hiddenHome)
         }
         if c.mapType != mapType {
@@ -95,6 +98,7 @@ struct FogMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate {
         var mapType: MapType = .standard
         var style: FogStyle?
+        var night = false
         var renderer: FogRenderer?
         var recenter = 0
         var marker: ShopItem?
@@ -119,6 +123,7 @@ struct FogMapView: UIViewRepresentable {
             overlay = o
             renderer = FogRenderer(overlay: o, style: style, hiddenHome: home)
             renderer?.cutoffDay = cutoff
+            renderer?.night = night
             map.insertOverlay(o, at: 0, level: .aboveLabels)
         }
 
@@ -143,6 +148,7 @@ struct FogMapView: UIViewRepresentable {
                 shownCompanion = companion?.id
                 view.configure(marker: marker, effect: effect, companion: companion)
             }
+            view.setNight(night)
             view.point(course: course, mapHeading: map.camera.heading)
         }
 

@@ -15,7 +15,7 @@ enum SettingKey {
     static let weeklyRecap = "weeklyRecap"
     static let liveActivity = "liveActivity"
     static let mapType = "mapType"
-    static let showZones = "showZones"
+    static let nightMap = "nightMap"
     static let weatherEvents = "weatherEvents"
 
     static func registerDefaults() {
@@ -139,7 +139,7 @@ enum DailyGoal: String, CaseIterable, Identifiable {
     }
     static var currentKm2: Double {
         let v = UserDefaults.standard.double(forKey: SettingKey.dailyGoal)
-        return v > 0 ? v : DailyGoal.regular.km2
+        return (v > 0 ? v : DailyGoal.regular.km2) * SkillBook.shared.weekendGoal
     }
 }
 
